@@ -70,7 +70,7 @@
       <rect x="1048" y="46" width="96" height="24" rx="6" fill="#141924" stroke="#2c3650"/>
       <text x="1096" y="62" fill="#c4cfe2">BUILD 234</text>
       <rect x="966" y="78" width="178" height="24" rx="6" fill="#16200f" stroke="#3c4a1c"/>
-      <text x="1055" y="94" fill="#d8ef3b">macOS ／ Windows ／ Web</text>
+      <text x="1055" y="94" fill="#d8ef3b">macOS ／ Windows</text>
     </g>
   </g>
 

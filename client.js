@@ -2415,7 +2415,7 @@ html[data-hdd-console][data-hdd-chatfont="custom"] [class*="_centerCol"] [data-c
   -webkit-app-region:no-drag;app-region:no-drag}
 html[data-platform='darwin'] .hdd-console-root{padding-top:54px;-webkit-app-region:drag;app-region:drag}
 /* 收起侧栏按钮跨平台自适应：
-   - Windows / Linux / Web：与 H.D.D. 牌匾水平并排居右（不压挡牌匾）
+   - Windows / Linux：与 H.D.D. 牌匾水平并排居右（不压挡牌匾）
    - macOS（data-platform='darwin'）：绝对定位到顶部红绿灯同排右上角 */
 .hdd-console-collapse{
   flex:none;width:28px;height:26px;padding:0;border-radius:7px;
