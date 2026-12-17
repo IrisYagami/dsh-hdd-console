@@ -12,6 +12,6 @@ H.D.D. System · 绝区零皮肤的展示素材画廊。
 
 | 文件 | 说明 |
 |---|---|
-| [`overview.svg`](overview.svg) | H.D.D. System 六大模块功能总览矢量图（1200×780，可任意放大） |
+| [`overview.svg`](overview.svg) | H.D.D. System 六大模块功能总览矢量图（1200×860，可任意放大） |
 
 更多界面截图整理中。

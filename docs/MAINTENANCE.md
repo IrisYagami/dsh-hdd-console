@@ -6,7 +6,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| [`docs/showcase/overview.svg`](showcase/overview.svg) | H.D.D. System 六大模块功能总览矢量图（1200×780，README 顶部直接展示，可任意放大不糊） |
+| [`docs/showcase/overview.svg`](showcase/overview.svg) | H.D.D. System 六大模块功能总览矢量图（1200×860，README 顶部直接展示，可任意放大不糊） |
 
 ## 截图清单（待真机采集）
 
