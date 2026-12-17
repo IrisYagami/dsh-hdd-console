@@ -4,7 +4,7 @@
 
 ![H.D.D. System 功能总览](docs/showcase/overview.svg)
 
-> 更多视觉素材与截图更新规范见 [`docs/showcase/`](docs/showcase/README.md)，版本记录见 [`CHANGELOG.md`](CHANGELOG.md)。
+> 视觉展示见 [`docs/showcase/`](docs/showcase/README.md)，版本记录见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 主要特性
 

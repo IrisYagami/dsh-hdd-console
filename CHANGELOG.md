@@ -23,5 +23,5 @@
 - 修复 `⌘` 快捷键文案与 Windows 平台不一致、侧栏收起后按钮重叠等问题。
 
 ### 文档
-- 新增 `docs/showcase/overview.svg` 功能总览矢量图与 [`docs/showcase/README.md`](docs/showcase/README.md) 截图维护规范。
+- 新增 `docs/showcase/overview.svg` 功能总览矢量图，以及 [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) 截图采集与更新维护规范。
 - 更新 `README.md`：完整特性、安装方式、快捷键表、自定义指南与版权声明。
