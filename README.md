@@ -2,6 +2,10 @@
 
 面向 DeepSeek Harness（DSH）的《绝区零》H.D.D. System 全套主题皮肤与交互控制台——单包即装即用，无需额外安装其他配套插件。
 
+![H.D.D. System 功能总览](docs/showcase/overview.svg)
+
+> 更多视觉素材与截图更新规范见 [`docs/showcase/`](docs/showcase/README.md)，版本记录见 [`CHANGELOG.md`](CHANGELOG.md)。
+
 ## 主要特性
 
 - **H.D.D. 控制台侧栏**：绝区零风格双色渐变工作区、分组/排序/归档筛选、工作区一键新增（`⌘O` / `Ctrl+O`）、18 枚绝区零纯白实心功能键图标（支持第三方插件自带图标优先、设置页点选/上传自定义 SVG/PNG，或直接替换 `assets/icons/zzz-pack/*.svg`）。

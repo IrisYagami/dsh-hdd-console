@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" font-family="'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11141c"/>
+      <stop offset="1" stop-color="#0a0c11"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="15%" cy="0%" r="55%">
+      <stop offset="0" stop-color="#2480ff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#2480ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="88%" cy="100%" r="50%">
+      <stop offset="0" stop-color="#c8e600" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#c8e600" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d8ef3b"/>
+      <stop offset="1" stop-color="#ffe236"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e62ff"/>
+      <stop offset="1" stop-color="#1653e8"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="780" fill="url(#bg)"/>
+  <rect width="1200" height="780" fill="url(#grid)"/>
+  <rect width="1200" height="780" fill="url(#glowA)"/>
+  <rect width="1200" height="780" fill="url(#glowB)"/>
+
+  <!-- header -->
+  <g>
+    <rect x="48" y="46" width="130" height="30" rx="7" fill="#0d1015" stroke="#d8ef3b" stroke-opacity=".55"/>
+    <text x="113" y="66" text-anchor="middle" fill="#d8ef3b" font-size="14" font-weight="900" letter-spacing="2.5" font-family="'Menlo',ui-monospace,monospace">H.D.D.</text>
+    <text x="196" y="69" fill="#ffffff" font-size="28" font-weight="800" letter-spacing="1">绝区零皮肤 · 功能总览</text>
+    <text x="1152" y="66" text-anchor="end" fill="#7f8ea6" font-size="13" font-family="'Menlo',ui-monospace,monospace">dsh-hdd-console · v1.0.0 · BUILD 234</text>
+    <line x1="48" y1="100" x2="1152" y2="100" stroke="#273044" stroke-width="1"/>
+  </g>
+
+  <!-- card 1: sidebar -->
+  <g>
+    <rect x="48" y="128" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="68" y="148" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <g fill="#f5f7fc">
+      <circle cx="80" cy="161" r="2.2"/><circle cx="88" cy="161" r="2.2"/><circle cx="96" cy="161" r="2.2"/>
+      <circle cx="80" cy="169" r="2.2"/><circle cx="88" cy="169" r="2.2"/><circle cx="96" cy="169" r="2.2"/>
+      <circle cx="80" cy="177" r="2.2"/><circle cx="88" cy="177" r="2.2"/>
+    </g>
+    <path d="M96 165h4v3h-4zM96 163h2v6h-2z" fill="#f5f7fc"/>
+    <text x="122" y="166" fill="#ffffff" font-size="17" font-weight="800">H.D.D. 侧栏控制台</text>
+    <text x="122" y="185" fill="#8492a8" font-size="12">单包整合 · 双色工作区 · 无第三方依赖</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="74" cy="224" r="3" fill="#d8ef3b"/><text x="86" y="228">双色渐变工作区 · 分组 / 排序 / 归档</text>
+      <circle cx="74" cy="252" r="3" fill="#d8ef3b"/><text x="86" y="256">18 枚绝区零纯白图标 + 自定义上传</text>
+      <circle cx="74" cy="280" r="3" fill="#d8ef3b"/><text x="86" y="284">收起侧栏自动避让 · ⌘B 快捷键</text>
+      <circle cx="74" cy="308" r="3" fill="#d8ef3b"/><text x="86" y="312">更多菜单：浏览插件 / 创建插件 / 固定面板</text>
+    </g>
+    <rect x="68" y="342" width="320" height="48" rx="10" fill="#171b25" stroke="#2a3346"/>
+    <rect x="80" y="354" width="32" height="24" rx="7" fill="#d8ef3b"/>
+    <text x="96" y="370" text-anchor="middle" fill="#111307" font-size="10.5" font-weight="900" font-family="'Menlo',ui-monospace,monospace">HDD</text>
+    <text x="116" y="371" fill="#dce5f4" font-size="12" font-weight="700">★ 美术设计学习</text>
+    <text x="376" y="371" text-anchor="end" fill="#7c8aa2" font-size="11">⌘K 命令面板</text>
+  </g>
+
+  <!-- card 2: chat background -->
+  <g>
+    <rect x="420" y="128" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="440" y="148" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <rect x="448" y="156" width="24" height="24" rx="5" fill="none" stroke="#f5f7fc" stroke-width="2"/>
+    <circle cx="456" cy="164" r="2.6" fill="#d8ef3b"/>
+    <path d="M448 176l8-7 6 5 5-4 5 6" fill="none" stroke="#f5f7fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="494" y="166" fill="#ffffff" font-size="17" font-weight="800">对话区视觉与背景</text>
+    <text x="494" y="185" fill="#8492a8" font-size="12">8 档背景预设 + 本机自定义壁纸</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="446" cy="224" r="3" fill="#d8ef3b"/><text x="458" y="228">4 简约预设：矩阵 / 录像店 / 敲敲点阵 / 纯黑</text>
+      <circle cx="446" cy="252" r="3" fill="#d8ef3b"/><text x="458" y="256">4 主角影画：哲 · 铃（幽蓝 / 黑白）</text>
+      <circle cx="446" cy="280" r="3" fill="#d8ef3b"/><text x="458" y="284">原色 / 纯黑白切换 · 暗度遮罩 · 模糊度</text>
+      <circle cx="446" cy="308" r="3" fill="#d8ef3b"/><text x="458" y="312">满屏贯通无断层 · 输入框磨砂悬浮</text>
+    </g>
+    <g>
+      <rect x="440" y="340" width="90" height="50" rx="10" fill="url(#blue)"/>
+      <text x="485" y="370" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="700">Fairy III</text>
+      <rect x="542" y="340" width="218" height="50" rx="10" fill="#171b25" stroke="#2a3346"/>
+      <rect x="554" y="356" width="60" height="18" rx="9" fill="#d8ef3b"/>
+      <rect x="622" y="356" width="52" height="18" rx="9" fill="#232a38"/>
+      <rect x="682" y="356" width="52" height="18" rx="9" fill="#232a38"/>
+    </g>
+  </g>
+
+  <!-- card 3: tabs & send -->
+  <g>
+    <rect x="792" y="128" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="812" y="148" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <path d="M824 180l14-7-17-4-1 8 9 1-9 1 4 7z" fill="#f5f7fc"/>
+    <text x="866" y="166" fill="#ffffff" font-size="17" font-weight="800">顶栏页签与发送键</text>
+    <text x="866" y="185" fill="#8492a8" font-size="12">1:1 绝区零实机细节</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="818" cy="224" r="3" fill="#d8ef3b"/><text x="830" y="228">底平顶凸斜切页签 · 真半圆曲率</text>
+      <circle cx="818" cy="252" r="3" fill="#d8ef3b"/><text x="830" y="256">默认静态明黄 #ffe600</text>
+      <circle cx="818" cy="280" r="3" fill="#d8ef3b"/><text x="830" y="284">可开明黄 ⇄ 黄绿呼吸动态色</text>
+      <circle cx="818" cy="308" r="3" fill="#d8ef3b"/><text x="830" y="312">三层同心圆 + 矢量小纸飞机发送键</text>
+    </g>
+    <!-- mini tab pill -->
+    <g transform="translate(812,340)">
+      <rect width="320" height="46" rx="23" fill="#080a0e" stroke="#3d4350" stroke-width="2"/>
+      <path d="M14 8h100l-10 32H4z" fill="#ffe600" transform="translate(6,0)"/>
+      <text x="62" y="30" text-anchor="middle" fill="#111307" font-size="14" font-weight="900" font-style="italic">对话</text>
+      <text x="150" y="30" text-anchor="middle" fill="#e6ecf6" font-size="14" font-weight="800" font-style="italic">轨迹</text>
+      <text x="238" y="30" text-anchor="middle" fill="#e6ecf6" font-size="14" font-weight="800" font-style="italic">统计</text>
+    </g>
+  </g>
+
+  <!-- card 4: fairy & receipt -->
+  <g>
+    <rect x="48" y="432" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="68" y="452" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <circle cx="88" cy="472" r="10" fill="#1858f0"/>
+    <circle cx="88" cy="472" r="4.5" fill="#ffffff"/>
+    <circle cx="88" cy="472" r="2.2" fill="#12329e"/>
+    <text x="122" y="470" fill="#ffffff" font-size="17" font-weight="800">Fairy 与 Random Play</text>
+    <text x="122" y="489" fill="#8492a8" font-size="12">双轨怪话 · 原版语音 · 自适应小票机</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="74" cy="528" r="3" fill="#d8ef3b"/><text x="86" y="532">日常随机怪话 × 待机催促怪话双词库</text>
+      <circle cx="74" cy="556" r="3" fill="#d8ef3b"/><text x="86" y="560">开机深潜问候 · 大眼动态表情</text>
+      <circle cx="74" cy="584" r="3" fill="#d8ef3b"/><text x="86" y="588">Random Play 电费小票 · 三档自适应</text>
+      <circle cx="74" cy="612" r="3" fill="#d8ef3b"/><text x="86" y="616">动态避让顶栏按钮 · 奔跑邦布 / 伊埃斯</text>
+    </g>
+    <g transform="translate(68,644)">
+      <rect width="320" height="52" rx="10" fill="#0c1017" stroke="#2a3346"/>
+      <rect x="10" y="10" width="4" height="32" rx="2" fill="#ffe600"/>
+      <text x="26" y="25" fill="#f4f7fd" font-size="12.5" font-weight="700">Random Play</text>
+      <text x="26" y="41" fill="#8492a8" font-size="11">H.D.D. SYSTEM ／ 电费单 · 本轮 5 轮</text>
+      <text x="300" y="31" text-anchor="end" fill="#d8ef3b" font-size="16" font-weight="900">¥182.43</text>
+    </g>
+  </g>
+
+  <!-- card 5: knock knock IM -->
+  <g>
+    <rect x="420" y="432" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="440" y="452" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <path d="M452 462h16a4 4 0 014 4v7a4 4 0 01-4 4h-7l-5 4v-4h-4a4 4 0 01-4-4v-7a4 4 0 014-4z" fill="#f5f7fc"/>
+    <text x="494" y="470" fill="#ffffff" font-size="17" font-weight="800">敲敲 IM 与选择卡</text>
+    <text x="494" y="489" fill="#8492a8" font-size="12">皇家蓝气泡 · 分体/一体双模式</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="446" cy="528" r="3" fill="#d8ef3b"/><text x="458" y="532">皇家蓝右尖角气泡 + IM 媒体卡片</text>
+      <circle cx="446" cy="556" r="3" fill="#d8ef3b"/><text x="458" y="560">敲敲选择卡：分体 / 一体模式</text>
+      <circle cx="446" cy="584" r="3" fill="#d8ef3b"/><text x="458" y="588">Enter 直发自动跳过桥接</text>
+      <circle cx="446" cy="612" r="3" fill="#d8ef3b"/><text x="458" y="616">Fairy 对话模式总开关 · 一键回原生</text>
+    </g>
+    <g transform="translate(440,648)">
+      <rect width="140" height="42" rx="14" fill="url(#blue)"/>
+      <text x="118" y="27" text-anchor="end" fill="#ffffff" font-size="12.5" font-weight="700">用户消息气泡</text>
+      <rect x="160" y="6" width="200" height="30" rx="15" fill="#141a25" stroke="#2c3650"/>
+      <circle cx="180" cy="21" r="6" fill="#d8ef3b"/>
+      <text x="194" y="25" fill="#e8eef9" font-size="11.5">Fairy 状态 · 自动播报</text>
+    </g>
+  </g>
+
+  <!-- card 6: settings & cross-platform -->
+  <g>
+    <rect x="792" y="432" width="360" height="284" rx="16" fill="#12151d" stroke="#28324a"/>
+    <rect x="812" y="452" width="40" height="40" rx="10" fill="#1a1f2b" stroke="#2f3950"/>
+    <circle cx="832" cy="472" r="7" fill="none" stroke="#f5f7fc" stroke-width="2.2"/>
+    <circle cx="832" cy="472" r="2.6" fill="#d8ef3b"/>
+    <text x="866" y="470" fill="#ffffff" font-size="17" font-weight="800">零闪烁原生设置整合</text>
+    <text x="866" y="489" fill="#8492a8" font-size="12">不卸载 H.D.D. 侧栏 · 三页设置直接内嵌</text>
+    <g font-size="12.5" fill="#c6d0e0">
+      <circle cx="818" cy="528" r="3" fill="#d8ef3b"/><text x="830" y="532">⚙ / ⌘, 零闪烁直开宿主原生设置</text>
+      <circle cx="818" cy="556" r="3" fill="#d8ef3b"/><text x="830" y="560">基础外观 / Fairy 与动效 / 字体排版</text>
+      <circle cx="818" cy="584" r="3" fill="#d8ef3b"/><text x="830" y="588">图标包点选 / 上传 · 本机壁纸 · 字体模板</text>
+      <circle cx="818" cy="612" r="3" fill="#d8ef3b"/><text x="830" y="616">macOS / Windows / Web 跨平台适配</text>
+    </g>
+    <g transform="translate(812,644)">
+      <rect width="320" height="52" rx="10" fill="#0c1017" stroke="#2a3346"/>
+      <rect x="10" y="10" width="32" height="32" rx="9" fill="#1858f0"/>
+      <circle cx="26" cy="26" r="8" fill="#ffffff"/>
+      <circle cx="26" cy="26" r="3.5" fill="#12329e"/>
+      <text x="52" y="25" fill="#f4f7fd" font-size="12.5" font-weight="700">H.D.D. Console</text>
+      <text x="52" y="41" fill="#8492a8" font-size="11">⚙ 原生设置分区 · 实时生效</text>
+      <rect x="240" y="16" width="68" height="20" rx="10" fill="#d8ef3b"/>
+      <text x="274" y="30" text-anchor="middle" fill="#111307" font-size="11" font-weight="800">已启用</text>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <g>
+    <line x1="48" y1="738" x2="1152" y2="738" stroke="#222b3d"/>
+    <text x="48" y="762" fill="#7f8ea6" font-size="12">自定义壁纸 · 图标包直读 · 零闪烁设置 · 双轨怪话 · macOS ／ Windows</text>
+    <text x="1152" y="762" text-anchor="end" fill="#7f8ea6" font-size="12" font-family="'Menlo',ui-monospace,monospace">github.com/IrisYagami/dsh-hdd-console</text>
+  </g>
+</svg>
