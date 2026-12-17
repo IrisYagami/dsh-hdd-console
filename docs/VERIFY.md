@@ -1,0 +1,88 @@
+# VERIFY — H.D.D. Console 验收记录
+
+> 所有结论来自真机（桌面 profile）截图 + `/diag` 几何/形状上报，不是本地 mock。
+> 最近一次：**build 54**，2026-12-02。
+
+## 1. 环境
+
+- DSH Desktop `0.2.2-rc.5`，profile `desktop`
+- 插件以 `link:` 方式装进 profile，bundle `dsh-hdd-console`，insert id `hdd-console-core`
+- Host 路由：`/dsh-hdd-console/health`、`/diag`、`/version`、`/dev-mode`、`/assets`
+- 皮肤 `dsh-fairy-hdd` 同时安装；本项目默认只接管 sidebar / header leading / turn tail / shell overlay
+
+## 2. 自动化检查
+
+```bash
+node --check client.js
+node --check index.js
+node --test tests/*.test.js      # 5 pass
+node tests/console-smoke.mjs     # M1 SMOKE OK · 52 nodes
+node tests/shell-smoke.mjs       # C2 SHELL SMOKE OK · 66 nodes
+```
+
+`tests/model.test.js` 覆盖真实快照字段（`workspaceId` / `sessionIds` / `byId` / `retainedBy.mainView`）。
+
+## 3. 真机证据
+
+| 截图 | 证明 |
+| --- | --- |
+| `docs/evidence/m1-console.png` | 整栏替换后的侧栏：牌匾、新会话、面板、搜索、工作区树、页脚；窗口红绿灯不被遮 |
+| `docs/evidence/m2-actions.png` | 会话 `⋯` / 右键菜单、工作区右键菜单、重命名对话框 |
+| `docs/evidence/m2-archive.png` | 三格面板（插件 / 自动化任务 / 更多）与归档入口 |
+| `docs/evidence/c3-composer.png` | composer 边框 + 角标 + `H.D.D. // TRANSMIT` 竖标 |
+| `docs/evidence/c4-turnstamp.png` | 每轮记录戳 `▣ #61 · 43s · 5 步` |
+| `docs/evidence/m3-search.png` | 命令面板 + 本部署禁用 session search 的显式提示 |
+| `docs/evidence/m3-palette-nav.png` | 面板键盘高亮（↑/↓/Enter/Esc） |
+| `docs/evidence/console-settings.png` | 全局 Console 设置弹层（外壳/侧栏/网格/印章） |
+
+`/diag`（build 54）：
+
+```json
+{
+  "phase": "M1",
+  "error": null,
+  "counts": { "workspaces": 4, "sessions": 64, "panels": 2, "groups": 4, "loose": 33 }
+}
+```
+
+历史几何（build 36–45）：
+
+```json
+{
+  "center": { "left": 280, "top": 0, "width": 1000, "height": 820 },
+  "leading": { "x": 301, "y": 12, "w": 121, "h": 26 },
+  "frame": { "x": 280, "y": 0, "w": 1002, "h": 822 },
+  "printer": { "x": 888, "y": 3, "w": 284, "h": 51 },
+  "ferry": { "x": 1214, "y": 56, "w": 42, "h": 42 },
+  "stamps": 5
+}
+```
+
+## 4. 数据形状（M0 探针，真实）
+
+```text
+workspaces: items[{ workspaceId, path, title, sessionIds, createdAt, updatedAt }],
+            archivedSessionIds, pinnedSessionIds, state, phase, error
+sessions:   ids[], byId[id] = { id, displayTitle, running, retainedBy, blank, updatedAt,
+                                formatStatus, projectionValues, title, cwd }
+turn tail:  { turn:{ turn, start:{time}, end:{time}, status, steps[], data }, seq, openFile }
+```
+
+- 当前会话 = `retainedBy.mainView > 0`
+- 工作区内顺序用 `sessionIds`，不重排
+- 本部署 `ctx.sessions.search` 返回 `ok:false`（session search disabled），面板已做降级提示
+
+## 5. 已知限制
+
+- **会话重命名**：宿主服务没有 rename，只有工作区 rename。
+- **工作区拖拽排序**：没有 reorder 服务，只能按宿主 `updatedAt`。
+- **宿主 session search**：本部署关闭，面板显示提示，只做本地标题过滤。
+- **标题牌面**：`crumbs` 只有约 99px（右侧 chips 占 671px），整块替换 `conversation.session.header` 会丢 `selectView`，因此只做了 C4 替代项（turn 印章），标题仍用宿主。
+- **dev 后门**：`/dev-mode` 只存 Host 内存，重启归零；发布前需要加环境变量门禁或删除。
+
+## 6. 回退
+
+1. 侧栏 `⚙ 设置 → 侧栏：关`（写入本机偏好并清 dev 开关，重载后回宿主侧栏）；
+2. 或清 `localStorage` 的 `hdd.console.shell` / `hdd.console.sidebar`；
+3. Host 重启后 `/dev-mode` 自动归零，不会把界面锁死；
+4. 极端情况下从 profile 移除 bundle `dsh-hdd-console` 即可完全卸载。

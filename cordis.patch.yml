@@ -1,0 +1,6 @@
+# H.D.D Console — DSH 交互核心（Host + Client）。
+# 默认不接管任何界面：只有 localStorage['hdd.console.enabled'] === '1' 时才注册 sidebar。
+# 皮肤 dsh-fairy-hdd 可以同时安装；本项目只负责结构，不负责主题。
+- insert:
+    - id: hdd-console-core
+      name: 'dsh-hdd-console'

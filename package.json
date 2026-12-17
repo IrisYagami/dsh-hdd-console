@@ -1,0 +1,53 @@
+{
+  "name": "dsh-hdd-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "H.D.D. System · 绝区零皮肤：双色渐变工作区侧栏、绝区零实心功能键、印品鸿蒙字体模板、实机动态 Fairy 大眼与原版语音、敲敲选择卡与皇家蓝 IM 聊天气泡、Random Play 自适应小票机、奔跑邦布与原生桌面伊埃斯。",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "hdd",
+    "zenless-zone-zero",
+    "fairy",
+    "console",
+    "skin",
+    "sidebar"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "icon": "icon.svg",
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "assets",
+    "skin",
+    "locale",
+    "src",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "scripts": {
+    "check": "node --check client.js && node --check index.js",
+    "test": "node --test tests/*.test.js",
+    "verify": "node --check client.js && node --check index.js && node --test tests/*.test.js && node tests/console-smoke.mjs && node tests/shell-smoke.mjs && node tests/interaction-smoke.mjs"
+  }
+}

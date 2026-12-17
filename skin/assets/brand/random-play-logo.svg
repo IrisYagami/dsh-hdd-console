@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -17.0 685.0 179.5" role="img" aria-label="Random Play">
+<title>Random Play</title>
+<defs><g id="rpGlyphs" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 20.5V78"/><path d="M0 20.5H14a18 18 0 0 1 0 36H0"/><path d="M12 56.5L31 92.5"/><path d="M-3 99.5v0"/><path d="M53.0 70a22.5 22.5 0 1 0 45.0 0a22.5 22.5 0 1 0 -45.0 0"/><path d="M98.0 47.5V92.5"/><path d="M120.0 47.5V92.5"/><path d="M120.0 70a20 20 0 0 1 40 0V92.5"/><path d="M182.0 70a22.5 22.5 0 1 0 45.0 0a22.5 22.5 0 1 0 -45.0 0"/><path d="M227.0 20.5V92.5"/><path d="M249.0 70a22.5 22.5 0 1 0 45.0 0a22.5 22.5 0 1 0 -45.0 0"/><path d="M316.0 47.5V92.5"/><path d="M316.0 68a16 16 0 0 1 32 0V92.5"/><path d="M348.0 68a16 16 0 0 1 32 0V92.5"/><path d="M434.0 20.5V92.5"/><path d="M434.0 20.5H450.0a18 18 0 0 1 0 36H434.0"/><path d="M490.0 20.5V92.5"/><path d="M512.0 70a22.5 22.5 0 1 0 45.0 0a22.5 22.5 0 1 0 -45.0 0"/><path d="M557.0 47.5V92.5"/><path d="M521.0 25H548.0"/><path d="M579.0 47.5V70a20 20 0 0 0 40 0"/><path d="M619.0 47.5V111a14 14 0 0 1 -14 14H592.0"/></g></defs>
+<use href="#rpGlyphs" stroke="#6a6a6a" stroke-width="59"/>
+<use href="#rpGlyphs" stroke="#141414" stroke-width="40"/>
+<use href="#rpGlyphs" stroke="#f5f5f2" stroke-width="15"/>
+</svg>

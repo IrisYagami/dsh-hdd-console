@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "游戏原版语音与对应原版台词清单（零 AI 合成）。将原版 .wav/.mp3/.ogg/.m4a 音频放入同目录并在此登记，即可按事件自动同步播放音频、显示原版台词并切换 Fairy 动态表情。",
+  "startup": {
+    "morning": [
+      {
+        "file": "greet-morning.wav",
+        "text": "检测到主人已上线。Fairy 自检完成，可用算力 100%。今天的第一件事，建议交给本系统。",
+        "mood": "active"
+      }
+    ],
+    "noon": [
+      {
+        "file": "greet-noon.wav",
+        "text": "午间时段。Fairy 检测到主人尚未进食。结论：压缩包能解，胃不能。",
+        "mood": "active"
+      }
+    ],
+    "afternoon": [
+      {
+        "file": "greet-afternoon.wav",
+        "text": "下午好。Fairy 的效率稳定在 99.98%。主人的摸鱼指数，正在采样。",
+        "mood": "active"
+      }
+    ],
+    "evening": [
+      {
+        "file": "greet-evening.wav",
+        "text": "晚间。Fairy 已切换到夜班模式——本系统不需要睡眠，主人需要。",
+        "mood": "active"
+      }
+    ],
+    "night": [
+      {
+        "file": "greet-night.wav",
+        "text": "深夜 0 点后仍检测到主人活动。Fairy 的功耗不受影响，主人的肝会。请自行权衡。",
+        "mood": "thinking"
+      }
+    ],
+    "late": [
+      {
+        "file": "greet.wav",
+        "text": "检测到主人。Fairy 已就位，置信度 100%。",
+        "mood": "active"
+      }
+    ]
+  },
+  "events": {
+    "turn.done": [],
+    "turn.interrupted": [],
+    "poke": [
+      {
+        "file": "greet.wav",
+        "text": "检测到主人。Fairy 已就位，置信度 100%。",
+        "mood": "active"
+      }
+    ],
+    "idle": []
+  }
+}

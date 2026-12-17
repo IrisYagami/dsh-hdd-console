@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="hddTitle crt" viewBox="6 9 352 108" aria-hidden="true"><defs>
+<linearGradient id="tBezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#737a84"/><stop offset=".18" stop-color="#5a616a"/><stop offset=".7" stop-color="#3a3f47"/><stop offset="1" stop-color="#24282e"/></linearGradient>
+<linearGradient id="tBevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15181c"/><stop offset="1" stop-color="#4b525b"/></linearGradient>
+<radialGradient id="tScreen" cx=".45" cy=".45" r=".75"><stop offset="0" stop-color="#3e6a6c"/><stop offset=".5" stop-color="#21403f"/><stop offset="1" stop-color="#0c1918"/></radialGradient>
+<radialGradient id="tVignette" cx=".5" cy=".5" r=".62"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".78"/></radialGradient>
+<radialGradient id="tGlare" cx=".28" cy=".05" r=".55"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".6" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<linearGradient id="tInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbfb"/><stop offset=".6" stop-color="#e2ebec"/><stop offset="1" stop-color="#bccacc"/></linearGradient>
+<linearGradient id="tRoll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bff4ef" stop-opacity="0"/><stop offset=".5" stop-color="#bff4ef" stop-opacity=".09"/><stop offset="1" stop-color="#bff4ef" stop-opacity="0"/></linearGradient>
+<pattern id="tDots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r=".7" fill="#8fa2aa" opacity=".35"/></pattern>
+<pattern id="tScan" width="3" height="2" patternUnits="userSpaceOnUse"><rect width="3" height=".75" fill="#000" opacity=".32"/></pattern>
+<filter id="tNoise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .6  0 0 0 0 .85  0 0 0 0 .85  0 0 0 .55 0"/></filter>
+<filter id="tGlow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+<clipPath id="tClip"><path d="M36 19.5C120 17.6 244 17.6 328 19.5C336 19.7 339.4 23 339.6 31C340.6 50 340.6 69 339.6 88C339.4 96 336 99.3 328 99.5C244 101.4 120 101.4 36 99.5C28 99.3 24.6 96 24.4 88C23.4 69 23.4 50 24.4 31C24.6 23 28 19.7 36 19.5Z"/></clipPath>
+<path id="tGlyphs" d="M63.6 36.5H81.6V46.5L99.6 43V36.5H117.6V69H99.6V57L81.6 60.5V69H63.6ZM124.6 58h17v11h-17ZM148 36.5H187Q200 36.5 200 49.5V59Q200 69 190 69H148ZM165 46.5H181Q183 46.5 183 48.5V55.5Q183 57.5 181 57.5H165ZM204.6 58h17v11h-17ZM228 36.5H267Q280 36.5 280 49.5V59Q280 69 270 69H228ZM245 46.5H261Q263 46.5 263 48.5V55.5Q263 57.5 261 57.5H245ZM285.6 58h17v11h-17Z" fill-rule="evenodd" transform="translate(0 69) skewX(-13.5) translate(0 -69)"/>
+</defs>
+<rect x="9" y="12" width="346" height="102" rx="20" fill="url(#tBezel)" stroke="#16191d" stroke-width="1.8"/>
+<rect x="12" y="13.6" width="340" height="2.6" rx="1.3" fill="#b2b9c0" opacity=".5"/>
+<rect x="17" y="15.6" width="330" height="89" rx="15" fill="url(#tBevel)"/>
+<path d="M36 17C120 15 244 15 328 17C338 17.3 342 21.6 342.2 30.4C343.3 50 343.3 69 342.2 88.6C342 97.4 338 101.7 328 102C244 104 120 104 36 102C26 101.7 22 97.4 21.8 88.6C20.7 69 20.7 50 21.8 30.4C22 21.6 26 17.3 36 17Z" fill="#050708"/>
+<g clip-path="url(#tClip)">
+ <rect x="20" y="15" width="324" height="90" fill="url(#tScreen)"/>
+ <rect x="20" y="15" width="324" height="90" filter="url(#tNoise)" opacity=".22" class="crtNoise"/>
+ <g class="crtFlicker">
+  <use href="#tGlyphs" fill="#9ff3ea" opacity=".55" filter="url(#tGlow)"/>
+  <use href="#tGlyphs" fill="#000" opacity=".45" stroke="#000" stroke-width="2.4" stroke-linejoin="round" transform="translate(1.4 1.6)"/>
+  <use href="#tGlyphs" fill="#ff5a6a" opacity=".35" stroke="#ff5a6a" stroke-width="2.4" stroke-linejoin="round" transform="translate(-.9 0)"/>
+  <use href="#tGlyphs" fill="#5ff0ff" opacity=".35" stroke="#5ff0ff" stroke-width="2.4" stroke-linejoin="round" transform="translate(.9 0)"/>
+  <use href="#tGlyphs" fill="url(#tInk)" stroke="url(#tInk)" stroke-width="2.4" stroke-linejoin="round"/>
+  <use href="#tGlyphs" fill="url(#tDots)"/>
+  <path d="M63.6 83.6H138M223 83.6H299" stroke="#e6edef" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="146" y="88" textLength="70" lengthAdjust="spacingAndGlyphs" fill="#eef3f4" font-family="'Arial Black',Arial,sans-serif" font-weight="900" font-size="11.4">SYSTEM</text>
+ </g>
+ <rect x="20" y="15" width="324" height="90" fill="url(#tScan)"/>
+ <rect class="crtRoll" x="20" y="-10" width="324" height="22" fill="url(#tRoll)"/>
+ <rect x="20" y="15" width="324" height="90" fill="url(#tVignette)"/>
+ <rect x="20" y="15" width="324" height="90" fill="url(#tGlare)"/>
+ <path d="M44 24C110 21.6 200 21.6 300 23.4" stroke="#ffffff" stroke-opacity=".16" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</g>
+</svg>

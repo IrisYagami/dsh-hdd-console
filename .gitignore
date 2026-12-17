@@ -1,0 +1,17 @@
+# macOS / Windows 系统杂项
+.DS_Store
+Thumbs.db
+
+# 依赖与日志
+node_modules/
+*.log
+
+# 历史备份与临时文件
+*.bak
+*.bak-*
+*.tmp
+
+# 本机用户个人自定义壁纸与上传图标（不随仓库提交）
+.user-bg.bin
+.user-bg.meta
+.user-panel-icons.json

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 122" role="img" aria-label="H.D.D. System"><title>H.D.D. System</title>
+<path d="M80 6A50 50 0 0 1 104 100L80 118L56 100A50 50 0 0 1 80 6Z" fill="#1d2024"/>
+<path d="M80 13A43 43 0 0 1 98.4 94.8L80 108.6L61.6 94.8A43 43 0 0 1 80 13Z" fill="none" stroke="#f0efea" stroke-width="6" stroke-linejoin="round"/>
+<path d="M55 45A25 25 0 0 1 105 45Z" fill="#f0efea"/>
+<path d="M80 45V19.6M80 45L62.3 27.3M80 45L97.7 27.3M66.5 45A13.5 13.5 0 0 1 93.5 45" fill="none" stroke="#1d2024" stroke-width="2.6"/>
+<path d="M4 47H156L152 75H0Z" fill="#1d2024"/>
+<text x="80" y="72" text-anchor="middle" fill="#f4f3ee" font-family="HDDHeavy,'Arial Black',Arial,sans-serif" font-size="31" font-style="italic" letter-spacing="1">H.D.D.</text>
+<text x="80" y="85" text-anchor="middle" fill="#e6e5df" font-family="Arial,system-ui,sans-serif" font-weight="900" font-size="7" letter-spacing="1.6">SYSTEM</text>
+<g fill="#e6e5df"><circle cx="73" cy="92.5" r="1.7"/><circle cx="80" cy="92.5" r="1.7"/><circle cx="87" cy="92.5" r="1.7"/></g>
+</svg>
