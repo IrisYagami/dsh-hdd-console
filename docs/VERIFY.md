@@ -19,12 +19,12 @@
 
 ## 2026-12-20 补充：Windows 原生拖拽输入
 
-- 移除 `WS_EX_TRANSPARENT` 与整窗异步 hover 开关。renderer 将当前 SVG（含样式）转换为 alpha bitmask，Windows 用 `CreateRectRgn / CombineRgn / SetWindowRgn` 建立同步像素区域，并给顶层与 3 个 WebView2 子窗口安装 `WM_NCHITTEST` 子类；透明处穿透，首个按下不等待脚本命中。
+- 移除 `WS_EX_TRANSPARENT` 与整窗异步 hover 开关。renderer 将当前 SVG（含样式）转换为 alpha bitmask，仅交给原生输入判定；给顶层与 3 个 WebView2 子窗口安装 `WM_NCHITTEST` 子类，透明处穿透，首个按下不等待脚本命中。
 - 安装 `WH_MOUSE_LL` 低级鼠标钩子：仅吞掉命中角色像素的左/右键按下与松开；拖拽中的 `WM_MOUSEMOVE` 正常放行，避免冻结系统光标，原生端据此移动窗口。钩子安装时旧 `GetAsyncKeyState` 轮询与 `SetCapture` 均停用，避免误判松开或抢占输入。
 - 右键直接切换「暂停游走 / 恢复游走」，不需要单独菜单。原生释放通过专用 `drag-ended` 单向通知 renderer 清理本地状态；macOS 没有该桥时保持原行为。
-- 任一 GDI 区域创建/合并失败均放弃新区域并回退整窗，不安装残缺命中区。掩码采用尺寸与总像素双重上限，覆盖 300% / 400% DPI。
+- 用户反馈走路时腿部闪烁后，确认根因是腿部掩码变化触发 `SetWindowRgn(..., redraw=true)`；现已完全移除窗口区域重绘，掩码更新只影响输入命中，不再裁剪或重绘角色。掩码采用尺寸与总像素双重上限，覆盖 300% / 400% DPI。
 - `tests/platform.test.js` 新增输入、钩子、命中与释放契约回归；完整 `npm run verify` 共 **26 项测试 + 3 组界面冒烟**通过。
-- Windows 原生程序独立构建为 **0 警告、0 错误**；冒烟确认 `hitMask` 非空、`SetWindowRgn=1`、`WM_NCHITTEST` 子类安装 3 个窗口、低级鼠标钩子安装成功。
+- Windows 原生程序独立构建为 **0 警告、0 错误**；冒烟确认 `hitMask` 非空、`WM_NCHITTEST` 子类安装 3 个窗口、低级鼠标钩子安装成功，且源码中不再存在 `SetWindowRgn`。
 - 真实鼠标确认由使用者在本机进行；macOS 真机仍未验证。
 
 ---

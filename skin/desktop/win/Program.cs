@@ -64,7 +64,6 @@ namespace EousNative
         private const int GWL_EXSTYLE = -20;
         private const int VK_LBUTTON = 0x01;
         private const int VK_RBUTTON = 0x02;
-        private const int RGN_OR = 2;
         private const int MaxHitMaskDimension = 4096;
         private const int MaxHitMaskPixels = 4000000;
         private const long WS_EX_TOOLWINDOW = 0x00000080L;
@@ -408,69 +407,8 @@ namespace EousNative
                 _hitMaskWidth = width;
                 _hitMaskHeight = height;
                 InstallHitTestSubclass();
-                if (!_dragging) ApplyHitRegion();
             }
             catch (Exception ex) { Debug("hitmask", ex.Message); }
-        }
-
-        /** Windows region 同时决定绘制与命中：透明像素穿透，且首个按下无需等待 JS。 */
-        private void ApplyHitRegion()
-        {
-            if (_hwnd == IntPtr.Zero) return;
-            if (_dragging)
-            {
-                // 拖出角色原始轮廓后仍保持整窗接收，直到左键释放。
-                SetWindowRgn(_hwnd, IntPtr.Zero, true);
-                return;
-            }
-            if (_hitMask == null || _hitMaskWidth < 1 || _hitMaskHeight < 1) return;
-            IntPtr region = CreateRectRgn(0, 0, 0, 0);
-            if (region == IntPtr.Zero) return;
-            bool any = false;
-            for (int y = 0; y < _hitMaskHeight; y++)
-            {
-                int start = -1;
-                for (int x = 0; x <= _hitMaskWidth; x++)
-                {
-                    bool painted = false;
-                    if (x < _hitMaskWidth)
-                    {
-                        int bit = (y * _hitMaskWidth) + x;
-                        painted = (_hitMask[bit >> 3] & (1 << (bit & 7))) != 0;
-                    }
-                    if (painted && start < 0) start = x;
-                    if (painted || start < 0) continue;
-                    IntPtr row = CreateRectRgn(start, y, x, y + 1);
-                    if (row == IntPtr.Zero)
-                    {
-                        DeleteObject(region);
-                        SetWindowRgn(_hwnd, IntPtr.Zero, true);
-                        Debug("region", "row creation failed; full-window fallback");
-                        return;
-                    }
-                    int combined = CombineRgn(region, region, row, RGN_OR);
-                    DeleteObject(row);
-                    if (combined == 0)
-                    {
-                        DeleteObject(region);
-                        SetWindowRgn(_hwnd, IntPtr.Zero, true);
-                        Debug("region", "combine failed; full-window fallback");
-                        return;
-                    }
-                    any = true;
-                    start = -1;
-                }
-            }
-            if (!any)
-            {
-                // 资源尚未完成时的安全回退：宁可暂时显示整窗，也不让角色永久消失。
-                DeleteObject(region);
-                SetWindowRgn(_hwnd, IntPtr.Zero, true);
-                return;
-            }
-            int result = SetWindowRgn(_hwnd, region, true);
-            Debug("region", $"SetWindowRgn result={result}");
-            if (result == 0) DeleteObject(region); // 成功后 region 由系统接管。
         }
 
         private void UpdateCursorAndHover()
@@ -706,7 +644,6 @@ namespace EousNative
             _dragging = true;
             _dragOffset = new POINT { X = pt.X - rect.Left, Y = pt.Y - rect.Top };
             _hover = true;
-            ApplyHitRegion();
             SetWalk(0);
             Send("drag-started", true);
             Debug("drag", "begin");
@@ -741,7 +678,6 @@ namespace EousNative
             // 原生轮询可能比 WebView2 更早发现左键已释放；专门通知 renderer
             // 清理本地 dragging，但不能让它再回发 dragEnd 形成循环。
             Send("drag-ended", true);
-            ApplyHitRegion();
             Debug("drag", "end");
             UpdateCursorAndHover();
         }
@@ -896,18 +832,6 @@ namespace EousNative
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-        [DllImport("gdi32.dll")]
-        private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
-
-        [DllImport("gdi32.dll")]
-        private static extern int CombineRgn(IntPtr dest, IntPtr source1, IntPtr source2, int mode);
-
-        [DllImport("gdi32.dll")]
-        private static extern bool DeleteObject(IntPtr hObject);
-
-        [DllImport("user32.dll")]
-        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

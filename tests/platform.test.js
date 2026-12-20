@@ -46,18 +46,15 @@ test('Windows 原生伊埃斯已接入 Host，并保留置顶与不抢焦点契�
   assert.match(windows, /new Uri\(page\)\.AbsoluteUri/)
 })
 
-test('Windows 原生拖拽使用同步像素区域，并具备原生移动与释放兜底', () => {
-  assert.doesNotMatch(windows, /WS_EX_TRANSPARENT/)
+test('Windows 原生输入使用 alpha 命中掩码且不重设窗口区域，避免动画闪烁', () => {
+  assert.doesNotMatch(windows, /WS_EX_TRANSPARENT|SetWindowRgn|CreateRectRgn|CombineRgn|ApplyHitRegion/)
   assert.match(windows, /case "hitMask": UpdateHitMask\(value\); break;/)
-  assert.match(windows, /CreateRectRgn\(start, y, x, y \+ 1\)/)
-  assert.match(windows, /SetWindowRgn\(_hwnd, IntPtr.Zero, true\)/)
+  assert.match(windows, /_hitMask = mask;/)
+  assert.match(windows, /InstallHitTestSubclass\(\);/)
   assert.match(renderer, /EousDesktop\.hitMask\(\{ width: width, height: height, data: btoa\(binary\) \}\)/)
   assert.match(windows, /GetAsyncKeyState\(VK_LBUTTON\)[^)]*\) != 0\) MoveDrag\(\)/)
   assert.match(windows, /else EndDrag\(\)/)
   assert.match(windows, /private static extern short GetAsyncKeyState/)
-  assert.match(windows, /if \(_dragging\)[\s\S]*?SetWindowRgn\(_hwnd, IntPtr.Zero, true\)/)
-  assert.match(windows, /if \(row == IntPtr.Zero\)[\s\S]*?full-window fallback/)
-  assert.match(windows, /if \(combined == 0\)[\s\S]*?full-window fallback/)
   assert.match(windows, /MaxHitMaskPixels = 4000000/)
   assert.doesNotMatch(windows, /width > 512|height > 512/)
   for (const scale of [1, 1.5, 2, 3, 4]) {
