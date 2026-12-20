@@ -2,6 +2,18 @@
 
 本项目的所有重要变更都会记录在此文件（格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)）。
 
+## [Unreleased]
+
+### 修复
+- **Windows 标题栏归位**：侧栏开关改为仅在 `data-windows-titlebar` 下固定到「应用」左侧；收起时保留标题栏新会话入口，并按 DSH 原生契约把桌面菜单起点调整为 84px。macOS 的 `darwin` 顶部右侧布局完全独立、保持不变。
+- **Windows 原生伊埃斯**：Host 接通已有 WPF + WebView2 伴生程序，支持透明置顶、桌面游走和页面回退接管；首次启用自动构建到用户缓存，也支持读取随包 self-contained 的 `win-x64 / win-arm64` 发布产物。
+- **原生初始化卡死**：将 `Console.In.ReadLineAsync()` 移到后台线程，避免等待第二行 Host 状态时堵死 WPF 消息循环；原生冒烟测试已确认 `ready` 与正常退出。
+- **macOS 全屏 Space**：原生面板补充 `fullScreenAuxiliary`，与既有 `canJoinAllSpaces`、`statusBar` 层级配合，允许伊埃斯进入其他 App 的原生全屏 Space。
+
+### 验证与文档
+- 新增 Windows/macOS 平台布局与原生窗口契约回归测试、`test:native:win` 原生冒烟入口；完整检查同时覆盖 `skin/client.js` 与 `skin/index.js` 语法。
+- 新增 Windows 标题栏展开/收起真机截图；macOS 全屏 Space 仍需 macOS 真机复核，独占全屏与受保护直呈画面不作覆盖承诺。
+
 ## [1.0.0] - 2026-12-17
 
 首个完整版本（BUILD 234）：将此前分散的 H.D.D. 控制台与 Fairy 皮肤整包合并为唯一插件 `dsh-hdd-console`。

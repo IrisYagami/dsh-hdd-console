@@ -1,5 +1,24 @@
 # VERIFY — H.D.D. Console 验收记录
 
+## 2026-12-19 补充：Windows 平台适配（BUILD 235 / DSH 0.3.0-rc.4）
+
+- `npm run verify`：9 项单元/契约测试及 console / shell / interaction 冒烟全部通过；检查范围包含根 Client/Host 与 `skin/client.js`、`skin/index.js`。
+- `dotnet build … --no-restore`：Windows 原生伊埃斯 **0 警告、0 错误**。
+- `npm run test:native:win`：独立原生进程完成 WebView2 初始化，收到 `{"type":"ready"}`，stdin 关闭后正常退出。
+- 正式 Host 已拉起 `eous-native.exe`，页面内伊埃斯与原生错误提示按契约隐藏。
+- 真机后台点击侧栏开关完成一次收起/展开：收起时按钮仍在「应用」左侧，新会话位于其后且桌面菜单右移；展开后布局恢复。
+
+真机证据：
+
+| 截图 | 证明 |
+| --- | --- |
+| `docs/evidence/windows-caption-expanded.png` | Windows 展开态：侧栏按钮在「应用」左侧，不再停留在 H.D.D. 牌匾旁 |
+| `docs/evidence/windows-caption-collapsed.png` | Windows 收起态：按钮仍在标题栏，新会话与桌面菜单依次排列 |
+
+平台边界：macOS 已加入 `fullScreenAuxiliary`，但当前验收机为 Windows，**macOS 原生全屏 Space 尚未真机验证**。Windows 的验证覆盖透明置顶宿主与就绪链路，不据此承诺覆盖真正的独占全屏游戏或受保护直呈画面。
+
+---
+
 > 所有结论来自真机（桌面 profile）截图 + `/diag` 几何/形状上报，不是本地 mock。
 > 最近一次：**build 54**，2026-12-02。
 

@@ -18,6 +18,13 @@ const ROOT = dirname(fileURLToPath(import.meta.url))
 const RUN_AT = Math.round(Date.now() / 1000)
 const ASSETS = resolve(ROOT, 'assets')
 const DESKTOP_SOURCE = resolve(ROOT, 'desktop/eous-native.swift')
+const DESKTOP_WIN_PROJECT = resolve(ROOT, 'desktop/win/EousNative.csproj')
+const DESKTOP_WIN_SOURCES = [
+  resolve(ROOT, 'desktop/win/Program.cs'),
+  DESKTOP_WIN_PROJECT,
+  resolve(ROOT, 'desktop/win/app.manifest'),
+  resolve(ROOT, 'desktop/win/NuGet.Config'),
+]
 
 /** 最近一次客户端自检报告（只存内存，用于本地核对 DOM 类名命中情况）。 */
 let CLIENT_DIAG = null
@@ -70,7 +77,8 @@ function stopDesktopProcess() {
 }
 
 function nativeExecutable() {
-  if (process.platform !== 'darwin') return Promise.reject(new Error('原生伊埃斯目前仅支持 macOS'))
+  if (process.platform === 'win32') return windowsNativeExecutable()
+  if (process.platform !== 'darwin') return Promise.reject(new Error('原生伊埃斯目前仅支持 macOS 和 Windows'))
   const cache = resolve(homedir(), '.dsh/cache/dsh-fairy-hdd')
   const binary = resolve(cache, 'eous-native')
   mkdirSync(cache, { recursive: true })
@@ -112,6 +120,60 @@ function nativeExecutable() {
   }).catch((error) => {
     try { rmSync(temporary, { force: true }) } catch { /* 忽略临时文件清理失败 */ }
     throw error
+  }).finally(() => {
+    DESKTOP_PET.buildPromise = null
+  })
+  return DESKTOP_PET.buildPromise
+}
+
+/** Windows 使用同目录内的 WPF + WebView2 伴生程序；首次启用或源码更新时构建到用户缓存。 */
+function windowsNativeExecutable() {
+  const rid = process.arch === 'x64' ? 'win-x64' : process.arch === 'arm64' ? 'win-arm64' : ''
+  const packaged = rid ? resolve(ROOT, 'desktop/win/publish', rid, 'eous-native.exe') : ''
+  // 发布包可携带 self-contained 产物，最终用户无需安装 .NET SDK。
+  if (packaged && existsSync(packaged)) return Promise.resolve(packaged)
+  const cache = resolve(homedir(), '.dsh/cache/dsh-fairy-hdd/windows')
+  const binary = resolve(cache, 'eous-native.exe')
+  mkdirSync(cache, { recursive: true })
+  const newestSource = Math.max(...DESKTOP_WIN_SOURCES.map((file) => statSync(file).mtimeMs))
+  const stale = !existsSync(binary) || newestSource > statSync(binary).mtimeMs
+  if (!stale) return Promise.resolve(binary)
+  if (DESKTOP_PET.buildPromise) return DESKTOP_PET.buildPromise
+
+  desktopLog('build', 'dotnet build EousNative.csproj (async)')
+  const builder = spawn('dotnet', [
+    'build', DESKTOP_WIN_PROJECT,
+    '--configuration', 'Release',
+    '--output', cache,
+    '--nologo',
+    '--verbosity', 'minimal',
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  })
+  let output = ''
+  let timedOut = false
+  const capture = (chunk) => { output = (output + String(chunk)).slice(-4000) }
+  builder.stdout.on('data', capture)
+  builder.stderr.on('data', capture)
+  const timeout = setTimeout(() => {
+    timedOut = true
+    try { builder.kill('SIGKILL') } catch { /* 已退出 */ }
+  }, 180000)
+
+  DESKTOP_PET.buildPromise = new Promise((resolveBuild, rejectBuild) => {
+    builder.once('error', (error) => {
+      clearTimeout(timeout)
+      rejectBuild(new Error('无法启动 dotnet；Windows 原生伊埃斯需要 .NET 9 SDK：' + error.message))
+    })
+    builder.once('close', (code, signal) => {
+      clearTimeout(timeout)
+      if (code === 0 && existsSync(binary)) {
+        resolveBuild(binary)
+        return
+      }
+      rejectBuild(new Error(String(output || (timedOut ? 'dotnet build timeout' : `dotnet build exit ${code} ${signal || ''}`)).slice(0, 1600)))
+    })
   }).finally(() => {
     DESKTOP_PET.buildPromise = null
   })

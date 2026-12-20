@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
     const setPref = (key, value) => {
       try { localStorage.setItem(key, value) } catch { /* 忽略 */ }
     }
-    const BUILD = 234
+    const BUILD = 235
     const IS_MAC = (() => {
       try {
         if (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.platform) {
@@ -1930,9 +1930,15 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'hdd-console-root is-rail', 'data-hdd-console': '1' },
           h('img', { className: 'hdd-console-railplaque', src: `${ASSET}/brand/hdd-plaque.svg`, alt: 'H.D.D.', draggable: false }),
-          h('button', { type: 'button', className: 'hdd-console-railbtn', title: '打开侧栏', onClick: toggleSidebar }, '»'),
+          h('button', {
+            type: 'button',
+            className: 'hdd-console-railbtn hdd-console-collapse is-rail-toggle',
+            title: `打开侧栏（${MOD_KEY}B）`,
+            'aria-label': '打开侧栏',
+            onClick: toggleSidebar,
+          }, SIDEBAR_TOGGLE_SVG(15)),
           updateBadgeInfo ? h('button', { type: 'button', className: 'hdd-console-railbtn is-update', title: updateBadgeInfo.label, onClick: triggerDesktopUpdate }, '⬇') : null,
-          h('button', { type: 'button', className: 'hdd-console-railbtn', title: '新会话', onClick: () => newSession() }, '+'),
+          h('button', { type: 'button', className: 'hdd-console-railbtn is-rail-new', title: '新会话', 'aria-label': '新会话', onClick: () => newSession() }, PLUS_ICON(15)),
           h('button', { type: 'button', className: 'hdd-console-railbtn', title: 'H.D.D. 控制台设置', onClick: openSettings }, '⚙'),
           h('button', { type: 'button', className: 'hdd-console-railbtn danger', title: '恢复原版侧栏', onClick: restore }, '↺'),
         )
@@ -2415,7 +2421,8 @@ html[data-hdd-console][data-hdd-chatfont="custom"] [class*="_centerCol"] [data-c
   -webkit-app-region:no-drag;app-region:no-drag}
 html[data-platform='darwin'] .hdd-console-root{padding-top:54px;-webkit-app-region:drag;app-region:drag}
 /* 收起侧栏按钮跨平台自适应：
-   - Windows / Linux：与 H.D.D. 牌匾水平并排居右（不压挡牌匾）
+   - Windows（data-windows-titlebar）：固定在原生标题栏「应用」左侧
+   - Linux / 普通 Web：与 H.D.D. 牌匾水平并排
    - macOS（data-platform='darwin'）：绝对定位到顶部红绿灯同排右上角 */
 .hdd-console-collapse{
   flex:none;width:28px;height:26px;padding:0;border-radius:7px;
@@ -2427,6 +2434,26 @@ html[data-platform='darwin'] .hdd-console-root{padding-top:54px;-webkit-app-regi
 html[data-platform='darwin'] .hdd-console-collapse{
   position:absolute;top:12px;right:12px;z-index:5;height:24px;
 }
+/* Windows 的原生布局与 macOS 不同：收起/展开按钮属于标题栏，
+   固定在「应用」菜单左侧，而不是 H.D.D. 牌匾旁。几何与 DSH 原生侧栏一致。 */
+html[data-windows-titlebar] .hdd-console-collapse{
+  position:fixed;top:calc((var(--dsh-windows-titlebar-height) - 28px) / 2);left:12px;right:auto;z-index:30;
+  width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;
+  color:var(--dsw-alias-label-secondary,#9aa6b8);
+  -webkit-app-region:no-drag!important;app-region:no-drag!important;
+}
+html[data-windows-titlebar] .hdd-console-collapse:hover{
+  border-color:transparent;background:var(--dsw-alias-interactive-bg-hover,#1b2029);color:var(--dsw-alias-label-primary,#eef3fb);
+}
+/* Windows 收起侧栏后，原生「新会话」仍留在标题栏，桌面菜单向右让位。 */
+html[data-windows-titlebar] .hdd-console-railbtn.is-rail-new{
+  position:fixed;top:calc((var(--dsh-windows-titlebar-height) - 28px) / 2);left:48px;z-index:30;
+  width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;
+  color:var(--dsw-alias-label-secondary,#9aa6b8);
+  -webkit-app-region:no-drag!important;app-region:no-drag!important;
+}
+html[data-windows-titlebar] .hdd-console-railbtn.is-rail-new:hover{background:var(--dsw-alias-interactive-bg-hover,#1b2029);color:var(--dsw-alias-label-primary,#eef3fb)}
+html[data-windows-titlebar]:has([data-sidebar-collapsed='true']){--dsh-windows-menu-start:84px}
 .hdd-console-collapse:hover{border-color:#d8ef3b;color:#d8ef3b;background:#1c2112}
 html[data-platform='darwin'] .hdd-console-root > :not(.hdd-console-brand){-webkit-app-region:no-drag;app-region:no-drag}
 .hdd-console-root.is-rail{align-items:center;gap:10px;padding:10px 4px;overflow:hidden}

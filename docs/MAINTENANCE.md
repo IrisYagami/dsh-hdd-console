@@ -27,7 +27,8 @@
 | `11-icon-customizer.png` | 「自定义侧栏图标」点选 18 枚图标 / 上传本机 SVG 面板 |
 | `12-send-plane.png` | 输入框三层同心圆 + 矢量小纸飞机发送键特写 |
 | `13-knockknock-card.png` | 敲敲选择卡（皇家蓝分体模式）+ 敲敲 IM 气泡 |
-| `14-win-sidebar.png` | Windows 真机截图（侧栏 / 顶栏 / 收起按钮 / 题字排版） |
+| `14-win-sidebar.png` | Windows 全窗排版仍待采集；标题栏展开/收起已分别存为 `docs/evidence/windows-caption-expanded.png` 与 `windows-caption-collapsed.png` |
+| `15-macos-eous-fullscreen.png` | 待 macOS 真机采集：伊埃斯位于另一 App 的原生全屏 Space，验证 `fullScreenAuxiliary` 且不抢焦点 |
 
 ### 采集与压缩约定
 
@@ -44,6 +45,16 @@
 3. 在 [`CHANGELOG.md`](../CHANGELOG.md) 顶部追加一条 `Unreleased` / 新版本记录（一句话写清楚改了啥）；
 4. 若新增了背景预设、图标或快捷键，同步更新 [`overview.svg`](showcase/overview.svg) 与 [`README.md`](../README.md)；
 5. 提交建议：`docs(showcase): 更新 vX.Y.Z 视觉预览`，发正式版时打 tag（如 `v1.0.1`）。
+
+## Windows 原生伊埃斯发布
+
+开发目录首次启用会通过 .NET 9 SDK 构建到用户缓存；`npm run test:native:win` 可单独验证原生 ready 与退出链路。正式发布若要免除用户的 .NET SDK 依赖，请按目标架构生成完整 self-contained 目录，例如：
+
+```powershell
+dotnet publish skin/desktop/win/EousNative.csproj -c Release -r win-x64 --self-contained true -o skin/desktop/win/publish/win-x64
+```
+
+ARM64 改为 `win-arm64`。Host 优先读取上述发布目录；不要只复制 EXE，WebView2 Runtime 仍由系统提供。`bin/`、`obj/` 是本地构建缓存，不进入版本控制。
 
 ## 示意图规范
 

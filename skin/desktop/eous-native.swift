@@ -97,7 +97,10 @@ private final class DesktopPet: NSObject, NSApplicationDelegate, WKScriptMessage
     panel.hasShadow = false
     panel.isMovable = false
     panel.hidesOnDeactivate = false
-    panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+    // canJoinAllSpaces 只覆盖普通桌面 Space；fullScreenAuxiliary 才让这块
+    // 非激活辅助面板也能进入其他 App 的全屏 Space。statusBar 层级保持置顶，
+    // 同时不抢键盘焦点，也不把全屏 App 切回普通桌面。
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     panel.isReleasedWhenClosed = false
 
     let controller = WKUserContentController()

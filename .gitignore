@@ -6,6 +6,10 @@ Thumbs.db
 node_modules/
 *.log
 
+# Windows 原生伊埃斯构建产物（源码保留，首次启用时构建到用户缓存）
+skin/desktop/win/bin/
+skin/desktop/win/obj/
+
 # 历史备份与临时文件
 *.bak
 *.bak-*
