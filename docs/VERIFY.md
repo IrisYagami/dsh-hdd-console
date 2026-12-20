@@ -1,5 +1,14 @@
 # VERIFY — H.D.D. Console 验收记录
 
+## 2026-12-20 补充：小票绝区零字体
+
+- 原票面数字使用 `Menlo, monospace`，Windows 缺少 Menlo 后回退到带衬线的 Courier New，与标题/中文不统一。
+- 最终按要求将 `.hdd-ticket` 标题、标签、数字及 `.hdd-mini-bill-total` 统一到安装包自带 `ZZZ Hongmeng Bold / Light`（`skin/client.js` 注册 `/dsh-hdd-console/assets/font/*.woff2`，不依赖系统字体），并启用 `font-variant-numeric: tabular-nums`。
+- `tests/receipt-font.test.js` 覆盖字体变量、内置字体注册与各票面样式；`npm run verify` 共 **27 项测试 + 3 组界面冒烟**通过。
+- 真机证据：[`docs/evidence/receipt-zzz-font.png`](evidence/receipt-zzz-font.png)。Windows 实际总账单截图确认标题、标签与数字均为绝区零字体，无衬线回退问题。
+
+---
+
 ## 2026-12-20 补充：macOS Swift SDK 自动回退
 
 朋友机器的诊断报告确认：原生游走算法本身正常，Host 失败点是 **Swift 6.3.3 与默认 MacOSX27.0.sdk 不匹配**。显式使用本机已有 MacOSX26.5.sdk 后，独立原生实例成功 ready，33 个 tick 均为 `reduce=false / hover=false / drag=false / roam=true / running=false`，且 `frame.x` 实际变化。
