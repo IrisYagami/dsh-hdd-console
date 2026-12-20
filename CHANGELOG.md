@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### 修复
+- **Windows 原生伊埃斯拖拽与右键暂停**：将角色当前 SVG 的 alpha 像素转换为 Windows 原生窗口区域，透明处同步穿透、角色本体首次按下即可命中，不再依赖异步 hover 或 `WS_EX_TRANSPARENT`。拖拽中由原生端轮询左键并兜底移动/释放，避免 WebView2 丢失 `pointermove` 或 `pointerup` 后卡住；释放时单向同步页面状态，GDI 失败回退整窗并支持高 DPI。右键暂停改为直接监听 `pointerup`，不再依赖系统 `contextmenu` 的派发。
 - **macOS 原生伊埃斯 SDK 兼容**：当默认 macOS SDK 与现有 Swift 编译器不匹配时，自动枚举本机已有 SDK 并从新到旧回退编译；不下载工具链、不修改系统默认 SDK，也不会把普通源码错误误判为兼容问题。修复实测环境“Swift 6.3.3 + 默认 SDK 27.0 构建失败，而本机 SDK 26.5 可用”。同时处理符号链接去重、长日志截断和编译硬超时。
 - **Windows 标题栏归位**：侧栏开关改为仅在 `data-windows-titlebar` 下固定到「应用」左侧；收起时保留标题栏新会话入口，并按 DSH 原生契约把桌面菜单起点调整为 84px。macOS 的 `darwin` 顶部右侧布局完全独立、保持不变。
 - **Windows 原生伊埃斯**：Host 接通已有 WPF + WebView2 伴生程序，支持透明置顶、桌面游走和页面回退接管；首次启用自动构建到用户缓存，也支持读取随包 self-contained 的 `win-x64 / win-arm64` 发布产物。

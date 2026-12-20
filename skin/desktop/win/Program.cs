@@ -52,7 +52,10 @@ namespace EousNative
         private const int WindowHeightDip = 172;
 
         private const int GWL_EXSTYLE = -20;
-        private const long WS_EX_TRANSPARENT = 0x00000020L;
+        private const int VK_LBUTTON = 0x01;
+        private const int RGN_OR = 2;
+        private const int MaxHitMaskDimension = 4096;
+        private const int MaxHitMaskPixels = 4000000;
         private const long WS_EX_TOOLWINDOW = 0x00000080L;
         private const long WS_EX_NOACTIVATE = 0x08000000L;
         private const uint SWP_NOSIZE = 0x0001;
@@ -73,6 +76,9 @@ namespace EousNative
         private POINT? _dragOffset;
         private bool _hover;
         private bool _hitTestInFlight;
+        private byte[] _hitMask;
+        private int _hitMaskWidth;
+        private int _hitMaskHeight;
         private bool _roamEnabled = true;
         private bool _reduceMotion;
         private int _walkDir;
@@ -117,7 +123,6 @@ namespace EousNative
             if (_hwnd == IntPtr.Zero) _hwnd = new WindowInteropHelper(this).Handle;
             ReapplyExtendedStyles();
             PlaceAtCorner();
-            ApplyMousePolicy();
             _ = InitWebAsync();
         }
 
@@ -267,7 +272,7 @@ namespace EousNative
 
         private const string BridgeScript = @"(() => {
   if (!window.chrome || !window.chrome.webview) return;
-  const callbacks = { cursor: [], walk: [], state: [], roam: [], reducedMotion: [] };
+  const callbacks = { cursor: [], walk: [], state: [], roam: [], reducedMotion: [], 'drag-ended': [] };
   const latest = Object.create(null);
   const send = (name, value) => window.chrome.webview.postMessage({ name, value: value === undefined ? null : value });
   const subscribe = (name, fn) => {
@@ -281,6 +286,8 @@ namespace EousNative
     dragMove: () => send('dragMove'),
     dragEnd: () => send('dragEnd'),
     roamToggle: () => send('roamToggle'),
+    hitMask: value => send('hitMask', value),
+    onNativeDragEnd: fn => subscribe('drag-ended', fn),
     onCursor: fn => subscribe('cursor', fn),
     onWalk: fn => subscribe('walk', fn),
     onState: fn => subscribe('state', fn),
@@ -323,6 +330,7 @@ namespace EousNative
                     case "dragMove": MoveDrag(); break;
                     case "dragEnd": EndDrag(); break;
                     case "roamToggle": ToggleRoam(); break;
+                    case "hitMask": UpdateHitMask(value); break;
                 }
             }
             catch (Exception ex) { Debug("webmessage", ex.Message); }
@@ -358,15 +366,85 @@ namespace EousNative
 
         /* ───────────── 鼠标 / 悬停 / 拖拽 ───────────── */
 
-        private void ApplyMousePolicy()
+        private void UpdateHitMask(JsonElement value)
+        {
+            try
+            {
+                int width = value.GetProperty("width").GetInt32();
+                int height = value.GetProperty("height").GetInt32();
+                string encoded = value.GetProperty("data").GetString();
+                byte[] mask = Convert.FromBase64String(encoded ?? "");
+                if (width < 1 || height < 1 || width > MaxHitMaskDimension || height > MaxHitMaskDimension) return;
+                if (((long)width * height) > MaxHitMaskPixels) return;
+                if (mask.Length != ((width * height) + 7) / 8) return;
+                if (_hitMask != null && mask.AsSpan().SequenceEqual(_hitMask)) return;
+                Debug("hitmask", $"{width}x{height}, hasPixels={Array.Exists(mask, b => b != 0)}");
+                _hitMask = mask;
+                _hitMaskWidth = width;
+                _hitMaskHeight = height;
+                if (!_dragging) ApplyHitRegion();
+            }
+            catch (Exception ex) { Debug("hitmask", ex.Message); }
+        }
+
+        /** Windows region 同时决定绘制与命中：透明像素穿透，且首个按下无需等待 JS。 */
+        private void ApplyHitRegion()
         {
             if (_hwnd == IntPtr.Zero) return;
-            long ex = GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64();
-            bool shouldIgnore = !_dragging && !_hover;
-            bool has = (ex & WS_EX_TRANSPARENT) != 0;
-            if (shouldIgnore == has) return;
-            ex = shouldIgnore ? ex | WS_EX_TRANSPARENT : ex & ~WS_EX_TRANSPARENT;
-            SetWindowLongPtr(_hwnd, GWL_EXSTYLE, new IntPtr(ex));
+            if (_dragging)
+            {
+                // 拖出角色原始轮廓后仍保持整窗接收，直到左键释放。
+                SetWindowRgn(_hwnd, IntPtr.Zero, true);
+                return;
+            }
+            if (_hitMask == null || _hitMaskWidth < 1 || _hitMaskHeight < 1) return;
+            IntPtr region = CreateRectRgn(0, 0, 0, 0);
+            if (region == IntPtr.Zero) return;
+            bool any = false;
+            for (int y = 0; y < _hitMaskHeight; y++)
+            {
+                int start = -1;
+                for (int x = 0; x <= _hitMaskWidth; x++)
+                {
+                    bool painted = false;
+                    if (x < _hitMaskWidth)
+                    {
+                        int bit = (y * _hitMaskWidth) + x;
+                        painted = (_hitMask[bit >> 3] & (1 << (bit & 7))) != 0;
+                    }
+                    if (painted && start < 0) start = x;
+                    if (painted || start < 0) continue;
+                    IntPtr row = CreateRectRgn(start, y, x, y + 1);
+                    if (row == IntPtr.Zero)
+                    {
+                        DeleteObject(region);
+                        SetWindowRgn(_hwnd, IntPtr.Zero, true);
+                        Debug("region", "row creation failed; full-window fallback");
+                        return;
+                    }
+                    int combined = CombineRgn(region, region, row, RGN_OR);
+                    DeleteObject(row);
+                    if (combined == 0)
+                    {
+                        DeleteObject(region);
+                        SetWindowRgn(_hwnd, IntPtr.Zero, true);
+                        Debug("region", "combine failed; full-window fallback");
+                        return;
+                    }
+                    any = true;
+                    start = -1;
+                }
+            }
+            if (!any)
+            {
+                // 资源尚未完成时的安全回退：宁可暂时显示整窗，也不让角色永久消失。
+                DeleteObject(region);
+                SetWindowRgn(_hwnd, IntPtr.Zero, true);
+                return;
+            }
+            int result = SetWindowRgn(_hwnd, region, true);
+            Debug("region", $"SetWindowRgn result={result}");
+            if (result == 0) DeleteObject(region); // 成功后 region 由系统接管。
         }
 
         private void UpdateCursorAndHover()
@@ -384,12 +462,16 @@ namespace EousNative
 
             if (_dragging)
             {
-                if (!_hover) { _hover = true; ApplyMousePolicy(); }
+                if (!_hover) _hover = true;
+                // WebView2 的 pointermove/pointerup 可能因穿透切换或离窗释放而丢失。
+                // 原生轮询提供同一拖拽的可靠移动与释放兜底，不依赖页面焦点。
+                if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) MoveDrag();
+                else EndDrag();
                 return;
             }
             if (!inside)
             {
-                if (_hover) { _hover = false; ApplyMousePolicy(); }
+                _hover = false;
                 return;
             }
             if (_hitTestInFlight) return;
@@ -408,17 +490,15 @@ namespace EousNative
             {
                 string result = await _core.ExecuteScriptAsync(script);
                 _hitTestInFlight = false;
-                if (_dragging) { _hover = true; ApplyMousePolicy(); return; }
+                if (_dragging) { _hover = true; return; }
                 if (!GetCursorPos(out POINT pt) || !GetWindowRect(_hwnd, out RECT rect) ||
                     pt.X < rect.Left || pt.X >= rect.Right || pt.Y < rect.Top || pt.Y >= rect.Bottom)
                 {
                     _hover = false;
-                    ApplyMousePolicy();
                     return;
                 }
                 if (pt.X != tested.X || pt.Y != tested.Y) { UpdateCursorAndHover(); return; }
                 _hover = string.Equals(result, "true", StringComparison.OrdinalIgnoreCase);
-                ApplyMousePolicy();
             }
             catch (Exception ex)
             {
@@ -434,8 +514,9 @@ namespace EousNative
             _dragging = true;
             _dragOffset = new POINT { X = pt.X - rect.Left, Y = pt.Y - rect.Top };
             _hover = true;
-            ApplyMousePolicy();
+            ApplyHitRegion();
             SetWalk(0);
+            Debug("drag", "begin");
         }
 
         private void MoveDrag()
@@ -457,13 +538,18 @@ namespace EousNative
             _dragging = false;
             _dragOffset = null;
             _nextAction = DateTime.UtcNow.AddSeconds(5);
-            ApplyMousePolicy();
+            // 原生轮询可能比 WebView2 更早发现左键已释放；专门通知 renderer
+            // 清理本地 dragging，但不能让它再回发 dragEnd 形成循环。
+            Send("drag-ended", true);
+            ApplyHitRegion();
+            Debug("drag", "end");
             UpdateCursorAndHover();
         }
 
         private void ToggleRoam()
         {
             _roamEnabled = !_roamEnabled;
+            Debug("roam", _roamEnabled ? "resumed" : "paused");
             SetWalk(0);
             _nextAction = DateTime.UtcNow.AddSeconds(1.8);
             Send("roam", new { enabled = _roamEnabled, notify = true, reducedMotion = _reduceMotion });
@@ -547,8 +633,23 @@ namespace EousNative
         private static extern bool GetCursorPos(out POINT lpPoint);
 
         [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+        [DllImport("gdi32.dll")]
+        private static extern int CombineRgn(IntPtr dest, IntPtr source1, IntPtr source2, int mode);
+
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

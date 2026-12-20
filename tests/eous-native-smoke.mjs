@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 
 const executable = process.argv[2] || resolve(homedir(), '.dsh/cache/dsh-fairy-hdd/windows/eous-native.exe')
 const userData = mkdtempSync(join(tmpdir(), 'dsh-eous-native-smoke-'))
+const holdMs = Math.max(0, Number(process.env.DSH_EOUS_SMOKE_HOLD_MS) || 0)
 const child = spawn(executable, process.argv.slice(3), {
   env: {
     ...process.env,
@@ -57,7 +58,9 @@ const waitReady = new Promise((resolveReady, rejectReady) => {
           ready = true
           readySettled = true
           clearTimeout(timer)
-          child.stdin.end(JSON.stringify({ state: 'done', running: false }) + '\n')
+          const finish = () => child.stdin.end(JSON.stringify({ state: 'done', running: false }) + '\n')
+          if (holdMs > 0) setTimeout(finish, holdMs)
+          else finish()
           resolveReady()
         }
       } catch { /* 普通诊断行 */ }

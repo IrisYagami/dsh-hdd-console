@@ -17,6 +17,19 @@
 
 ---
 
+## 2026-12-20 补充：Windows 原生拖拽输入
+
+- 移除 `WS_EX_TRANSPARENT` 与整窗异步 hover 开关。renderer 将当前 SVG（含样式）转换为 alpha bitmask，Windows 用 `CreateRectRgn / CombineRgn / SetWindowRgn` 建立同步像素区域；透明处穿透，首个按下不等待脚本命中。
+- 开始拖拽后临时放开整窗区域，原生端通过 `GetAsyncKeyState(VK_LBUTTON)` 跟踪左键并兜底移动/释放；结束后恢复最新角色区域。
+- 原生释放通过专用 `drag-ended` 单向通知 renderer 清理本地拖拽状态，页面不再回发；macOS 没有该桥时保持原行为。
+- 任一 GDI 区域创建/合并失败均放弃新区域并回退整窗，不安装残缺命中区。掩码采用尺寸与总像素双重上限，覆盖 300% / 400% DPI。
+- 右键暂停直接由 `pointerup(button=2)` 触发，`contextmenu` 只负责禁用系统菜单。
+- `tests/platform.test.js` 新增输入契约回归；完整 `npm run verify` 共 **22 项测试 + 3 组界面冒烟**通过。
+- Windows 原生程序独立构建为 **0 警告、0 错误**；延长冒烟不仅收到 ready，还收到连续 `hitMask`，实测 `198×258, hasPixels=True`，且 `SetWindowRgn result=1`，确认系统实际接受了像素区域。
+- 当前未使用系统级鼠标输入，**真实鼠标拖拽手感仍需用户在本机做最后确认**。
+
+---
+
 ## 2026-12-19 补充：Windows 平台适配（BUILD 235 / DSH 0.3.0-rc.4）
 
 - `npm run verify`：9 项单元/契约测试及 console / shell / interaction 冒烟全部通过；检查范围包含根 Client/Host 与 `skin/client.js`、`skin/index.js`。

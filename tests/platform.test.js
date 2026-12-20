@@ -7,6 +7,7 @@ const client = read('../client.js')
 const host = read('../skin/index.js')
 const swift = read('../skin/desktop/eous-native.swift')
 const windows = read('../skin/desktop/win/Program.cs')
+const renderer = read('../skin/desktop/eous-renderer.js')
 
 test('Windows 侧栏开关使用原生 caption 几何，macOS 保留独立布局', () => {
   assert.match(client, /html\[data-windows-titlebar\] \.hdd-console-collapse\{[^}]*position:fixed/s)
@@ -43,4 +44,42 @@ test('Windows 原生伊埃斯已接入 Host，并保留置顶与不抢焦点契�
   assert.match(windows, /CoreWebView2/)
   assert.match(windows, /Task\.Run\(ReadStdinAsync\)/, 'stdin 读取必须离开 WPF UI 线程')
   assert.match(windows, /new Uri\(page\)\.AbsoluteUri/)
+})
+
+test('Windows 原生拖拽使用同步像素区域，并具备原生移动与释放兜底', () => {
+  assert.doesNotMatch(windows, /WS_EX_TRANSPARENT/)
+  assert.match(windows, /case "hitMask": UpdateHitMask\(value\); break;/)
+  assert.match(windows, /CreateRectRgn\(start, y, x, y \+ 1\)/)
+  assert.match(windows, /SetWindowRgn\(_hwnd, IntPtr.Zero, true\)/)
+  assert.match(renderer, /EousDesktop\.hitMask\(\{ width: width, height: height, data: btoa\(binary\) \}\)/)
+  assert.match(windows, /GetAsyncKeyState\(VK_LBUTTON\)[^)]*\) != 0\) MoveDrag\(\)/)
+  assert.match(windows, /else EndDrag\(\)/)
+  assert.match(windows, /private static extern short GetAsyncKeyState/)
+  assert.match(windows, /if \(_dragging\)[\s\S]*?SetWindowRgn\(_hwnd, IntPtr.Zero, true\)/)
+  assert.match(windows, /if \(row == IntPtr.Zero\)[\s\S]*?full-window fallback/)
+  assert.match(windows, /if \(combined == 0\)[\s\S]*?full-window fallback/)
+  assert.match(windows, /MaxHitMaskPixels = 4000000/)
+  assert.doesNotMatch(windows, /width > 512|height > 512/)
+  for (const scale of [1, 1.5, 2, 3, 4]) {
+    const width = Math.round(132 * scale)
+    const height = Math.round(172 * scale)
+    assert.ok(width * height <= 4000000, `${scale * 100}% DPI 的掩码必须被接受`)
+  }
+})
+
+test('原生伊埃斯右键暂停走 pointerup，contextmenu 只负责阻止系统菜单', () => {
+  assert.match(renderer, /addEventListener\('pointerup', function \(event\) \{\s*if \(event\.button !== 2 \|\| !insidePainted\(event\)\) return[\s\S]*?EousDesktop\.roamToggle\(\)/)
+  const contextMenu = renderer.match(/addEventListener\('contextmenu'[\s\S]*?\}, true\)/)
+  assert.ok(contextMenu)
+  assert.doesNotMatch(contextMenu[0], /roamToggle/)
+  assert.match(windows, /case "roamToggle": ToggleRoam\(\); break;/)
+  assert.match(windows, /_roamEnabled = !_roamEnabled/)
+})
+
+test('原生释放会单向同步 renderer，避免页面永久停留拖拽态或回发循环', () => {
+  assert.match(windows, /Send\("drag-ended", true\)/)
+  assert.match(windows, /onNativeDragEnd: fn => subscribe\('drag-ended', fn\)/)
+  assert.match(renderer, /if \(typeof EousDesktop\.onNativeDragEnd === 'function'\)/)
+  assert.match(renderer, /onNativeDragEnd\(function \(\) \{\s*[\s\S]*?clearLocalDrag\(false\)/)
+  assert.match(renderer, /function clearLocalDrag\(notifyNative\)[\s\S]*?if \(notifyNative\) EousDesktop\.dragEnd\(\)/)
 })
