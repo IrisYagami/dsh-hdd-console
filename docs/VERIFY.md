@@ -1,5 +1,22 @@
 # VERIFY — H.D.D. Console 验收记录
 
+## 2026-12-20 补充：macOS Swift SDK 自动回退
+
+朋友机器的诊断报告确认：原生游走算法本身正常，Host 失败点是 **Swift 6.3.3 与默认 MacOSX27.0.sdk 不匹配**。显式使用本机已有 MacOSX26.5.sdk 后，独立原生实例成功 ready，33 个 tick 均为 `reduce=false / hover=false / drag=false / roam=true / running=false`，且 `frame.x` 实际变化。
+
+本次修复：
+
+- 默认编译遇到明确的 SDK/编译器不匹配时，枚举 CLT、Xcode 与当前 developerDir 下已有 SDK，按版本从新到旧回退；不写死 26.5。
+- 默认 SDK 与候选使用 `realpathSync` 去重，覆盖 `MacOSX.sdk` 指向版本目录的符号链接。
+- 普通源码错误立即停止，不通过重试掩盖；默认 SDK 成功时不做额外探测。
+- Swift 编译日志同时保留首尾各 4000 字符，避免长 module-flags 尾行截掉不匹配证据。
+- 每次编译使用独立输出；120 秒硬超时立即返回 `ETIMEDOUT`，再回收 swiftc/frontend 进程组，不依赖 `close`，也不会与后续构建共用输出文件。
+- `tests/macos-sdk.test.js` 覆盖默认成功、27.0 失败后 26.5 成功、符号链接去重、版本排序、普通错误不重试、硬超时与独立输出等路径。
+
+验证：`npm run verify` 共 **19 项测试 + 3 组界面冒烟**通过；Windows 原生 ready 冒烟继续通过。当前执行机不是 macOS，**自动回退仍须在朋友机器更新插件后做一次关闭/开启原生伊埃斯的真机复核**。
+
+---
+
 ## 2026-12-19 补充：Windows 平台适配（BUILD 235 / DSH 0.3.0-rc.4）
 
 - `npm run verify`：9 项单元/契约测试及 console / shell / interaction 冒烟全部通过；检查范围包含根 Client/Host 与 `skin/client.js`、`skin/index.js`。

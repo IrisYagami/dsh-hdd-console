@@ -7,11 +7,12 @@
  * 皮肤的界面在 client.js 通过 Slot 注入。Host 不注册工具、不改模型、不写会话；
  * 只服务包内文件，并负责创建/回收桌面透明窗。
  */
-import { spawn } from 'node:child_process'
-import { createReadStream, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { createReadStream, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { compileWithDarwinSdkFallback, excludeDefaultMacOsSdk, runDarwinCompiler } from './desktop/macos-sdk.js'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 /** 宿主进程启动标识：客户端用它判断「这次启动还没问候过」。 */
@@ -87,36 +88,15 @@ function nativeExecutable() {
   if (DESKTOP_PET.buildPromise) return DESKTOP_PET.buildPromise
 
   const temporary = `${binary}.${process.pid}.tmp`
-  desktopLog('build', 'swiftc eous-native.swift (async)')
-  const builder = spawn('swiftc', ['-O', DESKTOP_SOURCE, '-o', temporary, '-framework', 'Cocoa', '-framework', 'WebKit'], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-  })
-  let stderr = ''
-  let timedOut = false
-  builder.stderr.on('data', (chunk) => { stderr = (stderr + String(chunk)).slice(-1200) })
-  const timeout = setTimeout(() => {
-    timedOut = true
-    try { builder.kill('SIGKILL') } catch { /* 已退出 */ }
-  }, 120000)
-
-  DESKTOP_PET.buildPromise = new Promise((resolveBuild, rejectBuild) => {
-    builder.once('error', (error) => {
-      clearTimeout(timeout)
-      rejectBuild(error)
-    })
-    builder.once('close', (code, signal) => {
-      clearTimeout(timeout)
-      if (code === 0) {
-        try {
-          renameSync(temporary, binary)
-          resolveBuild(binary)
-        } catch (error) {
-          rejectBuild(error)
-        }
-      } else {
-        rejectBuild(new Error(String(stderr || (timedOut ? 'swiftc timeout' : `swiftc exit ${code} ${signal || ''}`)).slice(0, 1200)))
-      }
-    })
+  DESKTOP_PET.buildPromise = (async () => {
+    let builtOutput = ''
+    const selectedSdk = await compileWithDarwinSdkFallback(async (sdkPath) => {
+      desktopLog('build', sdkPath ? `swiftc eous-native.swift -sdk ${sdkPath}` : 'swiftc eous-native.swift (default SDK)')
+      builtOutput = await runDarwinCompiler({ source: DESKTOP_SOURCE, outputBase: temporary, sdkPath })
+    }, darwinSdkCandidates)
+    renameSync(builtOutput, binary)
+    if (selectedSdk) desktopLog('build', `compatible macOS SDK selected: ${selectedSdk}`)
+    return binary
   }).catch((error) => {
     try { rmSync(temporary, { force: true }) } catch { /* 忽略临时文件清理失败 */ }
     throw error
@@ -124,6 +104,37 @@ function nativeExecutable() {
     DESKTOP_PET.buildPromise = null
   })
   return DESKTOP_PET.buildPromise
+}
+
+/** 只枚举本机已经安装的 SDK；不下载、不切换系统默认工具链。 */
+function darwinSdkCandidates() {
+  const commandOutput = (command, args) => {
+    try {
+      const result = spawnSync(command, args, { encoding: 'utf8', timeout: 4000, windowsHide: true })
+      return result && result.status === 0 ? String(result.stdout || '').trim() : ''
+    } catch {
+      return ''
+    }
+  }
+  const defaultSdk = commandOutput('xcrun', ['--show-sdk-path'])
+  const developerDir = commandOutput('xcode-select', ['-p'])
+  const roots = new Set([
+    '/Library/Developer/CommandLineTools/SDKs',
+    '/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs',
+  ])
+  if (developerDir) roots.add(join(developerDir, 'Platforms/MacOSX.platform/Developer/SDKs'))
+  if (process.env.DEVELOPER_DIR) roots.add(join(process.env.DEVELOPER_DIR, 'Platforms/MacOSX.platform/Developer/SDKs'))
+
+  const paths = []
+  for (const root of roots) {
+    try {
+      for (const name of readdirSync(root)) paths.push(join(root, name))
+    } catch { /* 不存在的 Xcode / CLT 分支直接跳过 */ }
+  }
+  const canonicalize = (path) => {
+    try { return realpathSync(path) } catch { return resolve(path) }
+  }
+  return excludeDefaultMacOsSdk(paths, defaultSdk, canonicalize)
 }
 
 /** Windows 使用同目录内的 WPF + WebView2 伴生程序；首次启用或源码更新时构建到用户缓存。 */

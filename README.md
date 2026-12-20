@@ -68,7 +68,7 @@ link:/你的本地路径/dsh-hdd-console
 
 ## 原生伊埃斯与全屏说明
 
-- **macOS**：原生面板使用 `canJoinAllSpaces + fullScreenAuxiliary`，可跟随普通桌面 Space 与其他 App 的原生全屏 Space，不抢键盘焦点。
+- **macOS**：原生面板使用 `canJoinAllSpaces + fullScreenAuxiliary`，可跟随普通桌面 Space 与其他 App 的原生全屏 Space，不抢键盘焦点。首次启用会自动编译；若系统默认 SDK 与现有 Swift 编译器不匹配，Host 会从本机已有 SDK 中自动选择兼容版本，无需手动切换系统工具链。
 - **Windows**：使用 WPF + WebView2 透明置顶窗，支持桌面游走、全局注视、浏览器 F11 与常见的无边框全屏应用。开发目录首次启用时会用 **.NET 9 SDK** 自动构建到用户缓存；发布包若附带 `desktop/win/publish/win-x64` 或 `win-arm64` 的 self-contained 产物，则不需要安装 .NET SDK。WebView2 Runtime 仍需由系统提供。
 - **能力边界**：真正的独占全屏游戏、特殊直呈或受保护画面不保证能被任何置顶窗覆盖；这类场景请使用窗口化 / 无边框全屏，不做注入或提权绕过。
 
