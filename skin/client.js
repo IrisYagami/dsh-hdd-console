@@ -1072,7 +1072,7 @@
   --hdd-ink:#08090b; --hdd-shell:#15171b; --hdd-shell2:#1b1e23; --hdd-edge:#3b3f47; --hdd-edge2:#565b64;
   --hdd-text:#e9ecf1; --hdd-dim:#98a0ae; --hdd-lime:#d7ee57; --hdd-orange:#ff8a3d; --hdd-amber:#ffbe29;
   --hdd-cyan:#6fd8e6; --hdd-red:#f2502b; --hdd-blue:#2f63d8; --hdd-paper:#e7e2d3; --hdd-paper-ink:#23262b;
-  --hdd-ticket-font:'ZZZ Hongmeng Bold','ZZZ Hongmeng Light','印品鸿蒙体',system-ui,sans-serif;
+  --hdd-ticket-font:'ZZZ Hongmeng Light','ZZZ Hongmeng Bold','印品鸿蒙体',system-ui,sans-serif;
 }
 body{
   background-color:#0a0d13;

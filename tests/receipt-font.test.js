@@ -8,9 +8,10 @@ test('小票标题、标签和数字统一使用安装包自带的绝区零字�
   const font = css.match(/--hdd-ticket-font:([^;]+);/)
   assert.ok(font, '必须定义统一的小票绝区零字体变量')
   const stack = font[1]
-  assert.match(stack, /'ZZZ Hongmeng Bold'/)
   assert.match(stack, /'ZZZ Hongmeng Light'/)
+  assert.match(stack, /'ZZZ Hongmeng Bold'/)
   assert.match(stack, /'印品鸿蒙体'/)
+  assert.ok(stack.indexOf("'ZZZ Hongmeng Light'") < stack.indexOf("'ZZZ Hongmeng Bold'"), '小票应优先使用绝区零细体')
   assert.doesNotMatch(stack, /Menlo|Consolas|Cascadia|monospace|SFMono/)
   assert.match(css, /@font-face\{[^}]*font-family:'ZZZ Hongmeng Bold';[^}]*zzz-hongmeng-bold\.woff2/)
 
