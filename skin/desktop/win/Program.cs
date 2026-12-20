@@ -6,6 +6,7 @@
 //   C# → JS : cursor / walk / state / roam / reducedMotion
 // Host 通过 stdin 推送 {state,running}，通过 stdout 读回 {type:"ready"}。
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -51,8 +52,18 @@ namespace EousNative
         private const int WindowWidthDip = 132;
         private const int WindowHeightDip = 172;
 
+        private const uint WM_NCHITTEST = 0x0084;
+        private const int HTCLIENT = 1;
+        private const int HTTRANSPARENT = -1;
+        private const int WH_MOUSE_LL = 14;
+        private const int WM_MOUSEMOVE = 0x0200;
+        private const int WM_LBUTTONDOWN = 0x0201;
+        private const int WM_LBUTTONUP = 0x0202;
+        private const int WM_RBUTTONDOWN = 0x0204;
+        private const int WM_RBUTTONUP = 0x0205;
         private const int GWL_EXSTYLE = -20;
         private const int VK_LBUTTON = 0x01;
+        private const int VK_RBUTTON = 0x02;
         private const int RGN_OR = 2;
         private const int MaxHitMaskDimension = 4096;
         private const int MaxHitMaskPixels = 4000000;
@@ -65,7 +76,7 @@ namespace EousNative
         private const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
 
         private readonly WebView2 _web = new WebView2();
-        private readonly DispatcherTimer _cursorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        private readonly DispatcherTimer _cursorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         private readonly DispatcherTimer _roamTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         private readonly Random _rng = new Random();
         private readonly bool _debug = Environment.GetEnvironmentVariable("DSH_FAIRY_HDD_DEBUG") == "1";
@@ -79,6 +90,15 @@ namespace EousNative
         private byte[] _hitMask;
         private int _hitMaskWidth;
         private int _hitMaskHeight;
+        private bool _leftButtonDown;
+        private bool _rightButtonDown;
+        private bool _rightPressHit;
+        private DateTime _lastRoamToggle = DateTime.MinValue;
+        private DateTime _lastDragDebug = DateTime.MinValue;
+        private readonly HashSet<IntPtr> _subclassedWindows = new HashSet<IntPtr>();
+        private readonly SubclassCallback _subclassCallback;
+        private readonly LowLevelMouseCallback _mouseHookCallback;
+        private IntPtr _mouseHook = IntPtr.Zero;
         private bool _roamEnabled = true;
         private bool _reduceMotion;
         private int _walkDir;
@@ -87,6 +107,8 @@ namespace EousNative
 
         public PetWindow()
         {
+            _subclassCallback = HitTestSubclassProc;
+            _mouseHookCallback = MouseHookProc;
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
@@ -115,6 +137,7 @@ namespace EousNative
         {
             _hwnd = new WindowInteropHelper(this).Handle;
             ReapplyExtendedStyles();
+            InstallMouseHook();
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -246,7 +269,7 @@ namespace EousNative
             }
             catch (Exception ex) { Debug("stdin", ex.Message); }
             // stdin EOF：宿主回收了桌宠，自己退出。
-            try { _ = Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); } catch { }
+            try { _ = Dispatcher.BeginInvoke(new Action(() => ShutdownNative(0))); } catch { }
         }
 
         /* ───────────── C# → JS 消息 ───────────── */
@@ -272,7 +295,7 @@ namespace EousNative
 
         private const string BridgeScript = @"(() => {
   if (!window.chrome || !window.chrome.webview) return;
-  const callbacks = { cursor: [], walk: [], state: [], roam: [], reducedMotion: [], 'drag-ended': [] };
+  const callbacks = { cursor: [], walk: [], state: [], roam: [], reducedMotion: [], 'drag-started': [], 'drag-ended': [] };
   const latest = Object.create(null);
   const send = (name, value) => window.chrome.webview.postMessage({ name, value: value === undefined ? null : value });
   const subscribe = (name, fn) => {
@@ -287,6 +310,7 @@ namespace EousNative
     dragEnd: () => send('dragEnd'),
     roamToggle: () => send('roamToggle'),
     hitMask: value => send('hitMask', value),
+    onNativeDragStart: fn => subscribe('drag-started', fn),
     onNativeDragEnd: fn => subscribe('drag-ended', fn),
     onCursor: fn => subscribe('cursor', fn),
     onWalk: fn => subscribe('walk', fn),
@@ -343,6 +367,7 @@ namespace EousNative
             Send("state", new { state = _state.State, running = _state.Running });
             Send("roam", new { enabled = _roamEnabled, notify = false, reducedMotion = _reduceMotion });
             Send("reducedMotion", _reduceMotion);
+            InstallHitTestSubclass();
             UpdateCursorAndHover();
         }
 
@@ -361,7 +386,7 @@ namespace EousNative
         {
             Debug("renderer", "failed: " + message);
             NotifyHost(new { type = "renderer-error", message = message });
-            try { Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); } catch { }
+            try { Dispatcher.BeginInvoke(new Action(() => ShutdownNative(1))); } catch { }
         }
 
         /* ───────────── 鼠标 / 悬停 / 拖拽 ───────────── */
@@ -382,6 +407,7 @@ namespace EousNative
                 _hitMask = mask;
                 _hitMaskWidth = width;
                 _hitMaskHeight = height;
+                InstallHitTestSubclass();
                 if (!_dragging) ApplyHitRegion();
             }
             catch (Exception ex) { Debug("hitmask", ex.Message); }
@@ -452,6 +478,7 @@ namespace EousNative
             if (_hwnd == IntPtr.Zero || _core == null) return;
             if (!GetCursorPos(out POINT pt)) return;
             if (!GetWindowRect(_hwnd, out RECT rect)) return;
+            PollNativeMouseButtons(pt, rect);
             double scale = Math.Max(1.0, GetDpiForWindow(_hwnd) / 96.0);
             bool inside = pt.X >= rect.Left && pt.X < rect.Right && pt.Y >= rect.Top && pt.Y < rect.Bottom;
 
@@ -463,10 +490,13 @@ namespace EousNative
             if (_dragging)
             {
                 if (!_hover) _hover = true;
-                // WebView2 的 pointermove/pointerup 可能因穿透切换或离窗释放而丢失。
-                // 原生轮询提供同一拖拽的可靠移动与释放兜底，不依赖页面焦点。
-                if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) MoveDrag();
-                else EndDrag();
+                // 钩子安装后由钩子的 move/up 独占管理；只有回退轮询模式才在这里读按键。
+                // 钩子吞掉按下后 GetAsyncKeyState 仍可能为 0，混用会立刻误结束拖拽。
+                if (_mouseHook == IntPtr.Zero)
+                {
+                    if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) MoveDrag();
+                    else EndDrag();
+                }
                 return;
             }
             if (!inside)
@@ -482,6 +512,167 @@ namespace EousNative
             string script = string.Format(CultureInfo.InvariantCulture,
                 "typeof window.__eousDesktopHitTest === 'function' ? window.__eousDesktopHitTest({0:F1},{1:F1}) : false", x, y);
             _ = HitTestAsync(script, pt);
+        }
+
+        private bool HitMaskContains(POINT pt, RECT rect)
+        {
+            if (_hitMask == null) return false;
+            int x = pt.X - rect.Left;
+            int y = pt.Y - rect.Top;
+            if (x < 0 || y < 0 || x >= _hitMaskWidth || y >= _hitMaskHeight) return false;
+            int bit = (y * _hitMaskWidth) + x;
+            return (_hitMask[bit >> 3] & (1 << (bit & 7))) != 0;
+        }
+
+        private void InstallHitTestSubclass()
+        {
+            if (_hwnd == IntPtr.Zero) return;
+            int added = 0;
+            if (InstallOn(_hwnd)) added += 1;
+            EnumChildWindows(_hwnd, (child, _) => {
+                if (InstallOn(child)) added += 1;
+                return true;
+            }, IntPtr.Zero);
+            if (added > 0) Debug("subclass", $"installed={added}, total={_subclassedWindows.Count}");
+        }
+
+        private bool InstallOn(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || _subclassedWindows.Contains(hwnd)) return false;
+            if (!SetWindowSubclass(hwnd, _subclassCallback, IntPtr.Zero, IntPtr.Zero)) return false;
+            _subclassedWindows.Add(hwnd);
+            return true;
+        }
+
+        private IntPtr HitTestSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data)
+        {
+            if (message == WM_NCHITTEST)
+            {
+                if (_dragging) return new IntPtr(HTCLIENT);
+                if (_hitMask != null && GetWindowRect(_hwnd, out RECT rect))
+                {
+                    long packed = lParam.ToInt64();
+                    POINT pt = new POINT {
+                        X = (short)(packed & 0xffff),
+                        Y = (short)((packed >> 16) & 0xffff),
+                    };
+                    // 同步决定首个按下归属，不再让底层 DSH 同时收到角色上的点击。
+                    return new IntPtr(HitMaskContains(pt, rect) ? HTCLIENT : HTTRANSPARENT);
+                }
+            }
+            return DefSubclassProc(hwnd, message, wParam, lParam);
+        }
+
+        private void RemoveHitTestSubclasses()
+        {
+            foreach (IntPtr hwnd in _subclassedWindows)
+            {
+                try { RemoveWindowSubclass(hwnd, _subclassCallback, IntPtr.Zero); } catch { }
+            }
+            _subclassedWindows.Clear();
+        }
+
+        private void InstallMouseHook()
+        {
+            if (_mouseHook != IntPtr.Zero) return;
+            try
+            {
+                _mouseHook = SetWindowsHookEx(WH_MOUSE_LL, _mouseHookCallback, GetModuleHandle(null), 0);
+                Debug("hook", _mouseHook == IntPtr.Zero ? "install failed" : "installed");
+            }
+            catch (Exception ex) { Debug("hook", ex.Message); }
+        }
+
+        private void RemoveMouseHook()
+        {
+            if (_mouseHook == IntPtr.Zero) return;
+            try { UnhookWindowsHookEx(_mouseHook); } catch { }
+            _mouseHook = IntPtr.Zero;
+        }
+
+        /**
+         * 在系统把鼠标消息发给桌面/DSH 之前处理命中角色的事件。
+         * 返回 1 表示吞掉本次事件；透明像素和拖拽之外的非命中事件原样放行。
+         */
+        private IntPtr MouseHookProc(int code, IntPtr wParam, IntPtr lParam)
+        {
+            if (code >= 0)
+            {
+                int message = wParam.ToInt32();
+                try
+                {
+                    if (_dragging)
+                    {
+                        if (message == WM_MOUSEMOVE)
+                        {
+                            MoveDrag();
+                            // 不能吞掉 WM_MOUSEMOVE：否则系统光标本身会冻结。
+                            // 按下已被吞掉，底层应用没有 mousedown，不会因这些移动产生选区。
+                        }
+                        if (message == WM_LBUTTONUP)
+                        {
+                            EndDrag();
+                            return new IntPtr(1);
+                        }
+                        if (message == WM_LBUTTONDOWN) return new IntPtr(1);
+                    }
+                    if (_hwnd != IntPtr.Zero && _hitMask != null
+                        && (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_RBUTTONUP))
+                    {
+                        MSLLHOOKSTRUCT info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+                        if (GetWindowRect(_hwnd, out RECT rect))
+                        {
+                            bool hit = HitMaskContains(info.pt, rect);
+                            if (message == WM_LBUTTONDOWN && hit)
+                            {
+                                Debug("hook", "left down swallowed");
+                                BeginDrag();
+                                return new IntPtr(1);
+                            }
+                            if (message == WM_RBUTTONDOWN && hit)
+                            {
+                                _rightPressHit = true;
+                                Debug("hook", "right down swallowed");
+                                return new IntPtr(1);
+                            }
+                            if (message == WM_RBUTTONUP && _rightPressHit)
+                            {
+                                _rightPressHit = false;
+                                if (hit) ToggleRoam();
+                                Debug("hook", "right up swallowed");
+                                return new IntPtr(1);
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex) { Debug("hook", ex.Message); }
+            }
+            return CallNextHookEx(_mouseHook, code, wParam, lParam);
+        }
+
+        /** 不依赖 WebView2 是否派发鼠标事件：原生像素命中 + 物理按键状态就是完整输入兜底。 */
+        private void PollNativeMouseButtons(POINT pt, RECT rect)
+        {
+            // 低级钩子吞掉按下事件后，GetAsyncKeyState 可能看不到这次按键；
+            // 钩子已接管时必须停用轮询，否则它会把正在进行的拖拽误判为已松开。
+            if (_mouseHook != IntPtr.Zero) return;
+            bool leftDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+            bool rightDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+            bool hit = HitMaskContains(pt, rect);
+
+            if (!_dragging && leftDown && !_leftButtonDown && hit)
+            {
+                Debug("input", "native left press hit");
+                BeginDrag();
+            }
+            if (rightDown && !_rightButtonDown) _rightPressHit = hit;
+            if (!rightDown && _rightButtonDown)
+            {
+                if (_rightPressHit && hit && !_dragging) ToggleRoam();
+                _rightPressHit = false;
+            }
+            _leftButtonDown = leftDown;
+            _rightButtonDown = rightDown;
         }
 
         private async Task HitTestAsync(string script, POINT tested)
@@ -509,6 +700,7 @@ namespace EousNative
 
         private void BeginDrag()
         {
+            if (_dragging) return;
             if (!GetCursorPos(out POINT pt)) return;
             if (!GetWindowRect(_hwnd, out RECT rect)) return;
             _dragging = true;
@@ -516,6 +708,7 @@ namespace EousNative
             _hover = true;
             ApplyHitRegion();
             SetWalk(0);
+            Send("drag-started", true);
             Debug("drag", "begin");
         }
 
@@ -531,10 +724,17 @@ namespace EousNative
             int x = Math.Max(area.Left, Math.Min(pt.X - offset.X, area.Right - w));
             int y = Math.Max(area.Top, Math.Min(pt.Y - offset.Y, area.Bottom - h));
             SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            DateTime now = DateTime.UtcNow;
+            if ((x != rect.Left || y != rect.Top) && (now - _lastDragDebug).TotalMilliseconds >= 120)
+            {
+                _lastDragDebug = now;
+                Debug("drag", $"move x={x} y={y}");
+            }
         }
 
         private void EndDrag()
         {
+            if (!_dragging) return;
             _dragging = false;
             _dragOffset = null;
             _nextAction = DateTime.UtcNow.AddSeconds(5);
@@ -548,6 +748,10 @@ namespace EousNative
 
         private void ToggleRoam()
         {
+            DateTime now = DateTime.UtcNow;
+            // 若 WebView2 与原生兜底同时送达，只执行一次。
+            if ((now - _lastRoamToggle).TotalMilliseconds < 250) return;
+            _lastRoamToggle = now;
             _roamEnabled = !_roamEnabled;
             Debug("roam", _roamEnabled ? "resumed" : "paused");
             SetWalk(0);
@@ -608,7 +812,22 @@ namespace EousNative
         {
             _cursorTimer.Stop();
             _roamTimer.Stop();
+            RemoveMouseHook();
+            RemoveHitTestSubclasses();
             SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
+        }
+
+        private void ShutdownNative(int exitCode)
+        {
+            // 先卸载鼠标钩子与 WebView2，再退出伴生进程，避免残留。
+            try { _cursorTimer.Stop(); } catch { }
+            try { _roamTimer.Stop(); } catch { }
+            RemoveMouseHook();
+            RemoveHitTestSubclasses();
+            try { _web.Dispose(); } catch { }
+            // 伴生进程没有需要保留的窗口状态；完成上述资源清理后显式退出，
+            // 确保 Host 禁用/回收时不留孤儿进程。
+            Environment.Exit(exitCode);
         }
 
         /* ───────────── Win32 ───────────── */
@@ -628,12 +847,51 @@ namespace EousNative
             public uint dwFlags;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MSLLHOOKSTRUCT
+        {
+            public POINT pt;
+            public uint mouseData;
+            public uint flags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate IntPtr SubclassCallback(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data);
+        private delegate bool EnumChildCallback(IntPtr hwnd, IntPtr lParam);
+        private delegate IntPtr LowLevelMouseCallback(int code, IntPtr wParam, IntPtr lParam);
+
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetCursorPos(out POINT lpPoint);
 
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumChildWindows(IntPtr parent, EnumChildCallback callback, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetWindowsHookEx(int hookId, LowLevelMouseCallback callback, IntPtr module, uint threadId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr GetModuleHandle(string moduleName);
+
+        [DllImport("comctl32.dll", SetLastError = true)]
+        private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassCallback callback, IntPtr id, IntPtr data);
+
+        [DllImport("comctl32.dll")]
+        private static extern bool RemoveWindowSubclass(IntPtr hwnd, SubclassCallback callback, IntPtr id);
+
+        [DllImport("comctl32.dll")]
+        private static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

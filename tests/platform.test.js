@@ -83,3 +83,47 @@ test('原生释放会单向同步 renderer，避免页面永久停留拖拽态�
   assert.match(renderer, /onNativeDragEnd\(function \(\) \{\s*[\s\S]*?clearLocalDrag\(false\)/)
   assert.match(renderer, /function clearLocalDrag\(notifyNative\)[\s\S]*?if \(notifyNative\) EousDesktop\.dragEnd\(\)/)
 })
+
+test('Windows 原生像素输入可独立完成拖拽和右键暂停，不依赖 WebView2 回调', () => {
+  assert.match(windows, /VK_RBUTTON = 0x02/)
+  assert.match(windows, /HitMaskContains\(POINT pt, RECT rect\)/)
+  assert.match(windows, /PollNativeMouseButtons\(pt, rect\)/)
+  assert.match(windows, /!_dragging && leftDown && !_leftButtonDown && hit/)
+  assert.match(windows, /if \(_rightPressHit && hit && !_dragging\) ToggleRoam\(\)/)
+  assert.match(windows, /onNativeDragStart: fn => subscribe\('drag-started', fn\)/)
+  assert.match(renderer, /onNativeDragStart\(function \(\) \{\s*[\s\S]*?pet\.setState\('dragging'\)/)
+  assert.match(windows, /if \(_dragging\) return;\s*if \(!GetCursorPos/)
+  assert.match(windows, /if \(!_dragging\) return;\s*_dragging = false/)
+})
+
+test('Windows 拖拽由钩子独占且不冻结光标，单一右键动作直接切换', () => {
+  assert.doesNotMatch(windows, /SetCapture\(|ReleaseOwnCapture/)
+  assert.doesNotMatch(windows, /OpenNativeMenu|DSH_FAIRY_HDD_OPEN_MENU|_nativeMenu/)
+  assert.match(renderer, /event\.button !== 0 \|\| !insidePainted\(event\)\) return\s*event\.preventDefault\(\)/)
+})
+
+test('Windows 用 WM_NCHITTEST 同步隔离角色与底层内容，并在退出时移除子类', () => {
+  assert.match(windows, /WM_NCHITTEST = 0x0084/)
+  assert.match(windows, /SetWindowSubclass\(hwnd, _subclassCallback/)
+  assert.match(windows, /HitMaskContains\(pt, rect\) \? HTCLIENT : HTTRANSPARENT/)
+  assert.match(windows, /if \(_dragging\) return new IntPtr\(HTCLIENT\)/)
+  assert.match(windows, /DefSubclassProc\(hwnd, message, wParam, lParam\)/)
+  assert.match(windows, /RemoveWindowSubclass\(hwnd, _subclassCallback/)
+})
+
+test('Windows 低级鼠标钩子在派发前吞掉命中角色的点击与拖拽', () => {
+  assert.match(windows, /WH_MOUSE_LL = 14/)
+  assert.match(windows, /SetWindowsHookEx\(WH_MOUSE_LL, _mouseHookCallback, GetModuleHandle\(null\), 0\)/)
+  assert.match(windows, /private IntPtr MouseHookProc\(int code, IntPtr wParam, IntPtr lParam\)/)
+  assert.match(windows, /if \(message == WM_LBUTTONDOWN && hit\)[\s\S]*?BeginDrag\(\);[\s\S]*?return new IntPtr\(1\)/)
+  assert.match(windows, /if \(message == WM_RBUTTONDOWN && hit\)[\s\S]*?_rightPressHit = true;[\s\S]*?return new IntPtr\(1\)/)
+  assert.match(windows, /if \(message == WM_LBUTTONUP\)[\s\S]*?EndDrag\(\);[\s\S]*?return new IntPtr\(1\)/)
+  assert.match(windows, /return CallNextHookEx\(_mouseHook, code, wParam, lParam\)/)
+  assert.match(windows, /RemoveMouseHook\(\)/)
+  assert.match(windows, /if \(_mouseHook != IntPtr\.Zero\) return;\s*\/\/|private void PollNativeMouseButtons[\s\S]*?if \(_mouseHook != IntPtr\.Zero\) return;/)
+  assert.match(windows, /if \(_mouseHook == IntPtr\.Zero\)\s*\{\s*if \(\(GetAsyncKeyState\(VK_LBUTTON\) & 0x8000\) != 0\) MoveDrag\(\);\s*else EndDrag\(\);/)
+  const moveBranch = windows.match(/if \(message == WM_MOUSEMOVE\)\s*\{([\s\S]*?)\n\s*\}/)
+  assert.ok(moveBranch)
+  assert.match(moveBranch[1], /MoveDrag\(\)/)
+  assert.doesNotMatch(moveBranch[1], /return new IntPtr\(1\)/, '不能吞掉 WM_MOUSEMOVE，否则光标冻结')
+})

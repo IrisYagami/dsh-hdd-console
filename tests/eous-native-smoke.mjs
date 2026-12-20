@@ -21,6 +21,8 @@ let stdout = ''
 let stderr = ''
 let ready = false
 let exited = false
+let forcedExit = false
+let closeGuard = null
 let readySettled = false
 const closed = new Promise((resolveClose) => {
   child.once('close', (code, signal) => {
@@ -78,12 +80,19 @@ child.stdin.write(JSON.stringify({ state: 'idle', running: false }) + '\n')
 let failure = null
 try {
   await waitReady
+  closeGuard = setTimeout(() => {
+    if (exited) return
+    forcedExit = true
+    try { child.kill() } catch {}
+  }, 5000)
   const exit = await closed
+  if (forcedExit) throw new Error('原生伊埃斯在关闭菜单后仍无法自行退出')
   if (exit.code !== 0) throw new Error(`原生伊埃斯就绪后异常退出 code=${exit.code} signal=${exit.signal || ''}`)
   console.log('EOUS NATIVE SMOKE OK')
 } catch (error) {
   failure = error
 } finally {
+  if (closeGuard) clearTimeout(closeGuard)
   if (!exited) {
     try { child.kill() } catch {}
     await closed

@@ -162,10 +162,19 @@
         clearLocalDrag(false)
       })
     }
+    if (typeof EousDesktop.onNativeDragStart === 'function') {
+      EousDesktop.onNativeDragStart(function () {
+        // 原生端已完成像素命中：只更新表现，不回发 dragStart。
+        if (dragging) return
+        dragging = true
+        pet.setState('dragging')
+      })
+    }
     if (mediaReduced.addEventListener) mediaReduced.addEventListener('change', applyReducedMotion)
 
     document.addEventListener('pointerdown', function (event) {
       if (event.button !== 0 || !insidePainted(event)) return
+      event.preventDefault()
       dragging = true
       pet.setState('dragging')
       EousDesktop.dragStart()
