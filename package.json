@@ -4,7 +4,7 @@
   "private": true,
   "description": "H.D.D. System · 绝区零皮肤：双色渐变工作区侧栏、绝区零实心功能键、印品鸿蒙字体模板、实机动态 Fairy 大眼与原版语音、敲敲选择卡与皇家蓝 IM 聊天气泡、Random Play 自适应小票机、奔跑邦布与原生桌面伊埃斯。",
   "type": "module",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "keywords": [
     "dsh-plugin",
     "dsh",
@@ -32,6 +32,7 @@
     "locale",
     "src",
     "docs",
+    "LICENSE",
     "icon.svg",
     "README.md"
   ],
