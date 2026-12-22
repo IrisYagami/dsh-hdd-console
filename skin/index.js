@@ -88,21 +88,26 @@ function nativeExecutable() {
   if (DESKTOP_PET.buildPromise) return DESKTOP_PET.buildPromise
 
   const temporary = `${binary}.${process.pid}.tmp`
+  // 注意：DSH 的隔离模块运行时里，async 函数返回的是可 await 的 thenable，
+  // 但不保证带 Promise.prototype.catch/finally（2026-12-22 实测 .catch is not a function）。
+  // 因此清理逻辑必须放在 async 函数体内，不要在返回值上链式调用。
   DESKTOP_PET.buildPromise = (async () => {
-    let builtOutput = ''
-    const selectedSdk = await compileWithDarwinSdkFallback(async (sdkPath) => {
-      desktopLog('build', sdkPath ? `swiftc eous-native.swift -sdk ${sdkPath}` : 'swiftc eous-native.swift (default SDK)')
-      builtOutput = await runDarwinCompiler({ source: DESKTOP_SOURCE, outputBase: temporary, sdkPath })
-    }, darwinSdkCandidates)
-    renameSync(builtOutput, binary)
-    if (selectedSdk) desktopLog('build', `compatible macOS SDK selected: ${selectedSdk}`)
-    return binary
-  }).catch((error) => {
-    try { rmSync(temporary, { force: true }) } catch { /* 忽略临时文件清理失败 */ }
-    throw error
-  }).finally(() => {
-    DESKTOP_PET.buildPromise = null
-  })
+    try {
+      let builtOutput = ''
+      const selectedSdk = await compileWithDarwinSdkFallback(async (sdkPath) => {
+        desktopLog('build', sdkPath ? `swiftc eous-native.swift -sdk ${sdkPath}` : 'swiftc eous-native.swift (default SDK)')
+        builtOutput = await runDarwinCompiler({ source: DESKTOP_SOURCE, outputBase: temporary, sdkPath })
+      }, darwinSdkCandidates)
+      renameSync(builtOutput, binary)
+      if (selectedSdk) desktopLog('build', `compatible macOS SDK selected: ${selectedSdk}`)
+      return binary
+    } catch (error) {
+      try { rmSync(temporary, { force: true }) } catch { /* 忽略临时文件清理失败 */ }
+      throw error
+    } finally {
+      DESKTOP_PET.buildPromise = null
+    }
+  })()
   return DESKTOP_PET.buildPromise
 }
 
@@ -172,7 +177,7 @@ function windowsNativeExecutable() {
     try { builder.kill('SIGKILL') } catch { /* 已退出 */ }
   }, 180000)
 
-  DESKTOP_PET.buildPromise = new Promise((resolveBuild, rejectBuild) => {
+  const buildPromise = new Promise((resolveBuild, rejectBuild) => {
     builder.once('error', (error) => {
       clearTimeout(timeout)
       rejectBuild(new Error('无法启动 dotnet；Windows 原生伊埃斯需要 .NET 9 SDK：' + error.message))
@@ -185,10 +190,12 @@ function windowsNativeExecutable() {
       }
       rejectBuild(new Error(String(output || (timedOut ? 'dotnet build timeout' : `dotnet build exit ${code} ${signal || ''}`)).slice(0, 1600)))
     })
-  }).finally(() => {
-    DESKTOP_PET.buildPromise = null
   })
-  return DESKTOP_PET.buildPromise
+  DESKTOP_PET.buildPromise = buildPromise
+  // 同 macOS：不依赖运行时 Promise 的 finally 方法；用 then 的两个回调清理。
+  const clearBuild = () => { DESKTOP_PET.buildPromise = null }
+  buildPromise.then(clearBuild, clearBuild)
+  return buildPromise
 }
 
 function writeDesktopState(child) {

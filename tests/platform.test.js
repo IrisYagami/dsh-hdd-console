@@ -27,6 +27,16 @@ test('Windows 展开与收起状态共用可识别的侧栏开关', () => {
   assert.match(client, /title: `收起侧栏（\$\{MOD_KEY\}B）`/)
 })
 
+test('原生构建不依赖隔离模块运行时的 Promise catch/finally 链', () => {
+  // 2026-12-22：DSH 模块沙箱里 async IIFE 的返回值可能是没有 catch 的 thenable，
+  // (async () => {}).catch(...) 会在构建刚开始时就抛 TypeError。
+  const mac = host.match(/DESKTOP_PET\.buildPromise = \(async \(\) => \{[\s\S]*?\n  \}\)\(\)/)
+  assert.ok(mac, 'macOS 构建应保留 async IIFE 主体')
+  assert.match(mac[0], /try \{[\s\S]*\} catch \(error\) \{[\s\S]*\} finally \{/)
+  assert.doesNotMatch(mac[0], /\}\)\.catch|\}\)\.finally/)
+  assert.match(host, /buildPromise\.then\(clearBuild, clearBuild\)/)
+})
+
 test('macOS 原生面板允许加入其他应用的全屏 Space', () => {
   assert.match(swift, /collectionBehavior\s*=\s*\[[^\]]*\.canJoinAllSpaces[^\]]*\.fullScreenAuxiliary/s)
   assert.match(swift, /panel\.level\s*=\s*\.statusBar/)
