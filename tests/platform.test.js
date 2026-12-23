@@ -134,3 +134,18 @@ test('Windows 低级鼠标钩子在派发前吞掉命中角色的点击与拖拽
   assert.match(moveBranch[1], /MoveDrag\(\)/)
   assert.doesNotMatch(moveBranch[1], /return new IntPtr\(1\)/, '不能吞掉 WM_MOUSEMOVE，否则光标冻结')
 })
+
+test('Windows 前台全屏时隐藏并冻结伊埃斯，退出全屏后原地无激活恢复', () => {
+  assert.match(windows, /GetForegroundWindow\(\)/)
+  assert.match(windows, /if \(!IsWindowVisible\(fg\) \|\| IsIconic\(fg\) \|\| IsZoomed\(fg\)\) return false;/)
+  assert.match(windows, /windowRect\.Left <= screen\.Left \+ tolerance[\s\S]*?windowRect\.Bottom >= screen\.Bottom - tolerance/)
+  assert.match(windows, /if \(_suspendedByFullscreen\) return CallNextHookEx/)
+  assert.match(windows, /_suspendedByFullscreen \|\| !_roamEnabled \|\| _reduceMotion/)
+  assert.match(windows, /ShowWindow\(_hwnd, SW_HIDE\)/)
+  assert.match(windows, /ShowWindow\(_hwnd, SW_SHOWNOACTIVATE\)/)
+  assert.match(windows, /private void SuspendForFullscreen\(\)[\s\S]*?if \(_dragging\) EndDrag\(\);[\s\S]*?SetWalk\(0\);/)
+  const resume = windows.match(/private void ResumeFromFullscreen\(\)\s*\{([\s\S]*?)\n\s*\}/)
+  assert.ok(resume)
+  assert.match(resume[1], /ShowWindow\(_hwnd, SW_SHOWNOACTIVATE\)/)
+  assert.doesNotMatch(resume[1], /PlaceAtCorner|SetWindowPos/, '恢复必须保留隐藏前的位置')
+})

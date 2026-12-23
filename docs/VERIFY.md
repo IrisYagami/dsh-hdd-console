@@ -1,5 +1,15 @@
 # VERIFY — H.D.D. Console 验收记录
 
+## 2026-12-21 补充：Windows 前台全屏自动隐藏
+
+- `UpdateFullscreenSuspension` 每 250ms 检查一次；`GetForegroundWindow` 必须可见、非最小化、非普通最大化、非本进程/桌面/任务栏，且 `GetWindowRect` 覆盖 `MONITORINFO.rcMonitor`，才判定为真全屏。
+- 进入全屏：收尾拖拽、`SetWalk(0)`、清空鼠标状态、`ShowWindow(SW_HIDE)`；隐藏期间低级鼠标钩子直接 `CallNextHookEx`，游走与跟随全部停止。
+- 退出全屏：连续两次判定（约 500ms 防抖）后 `ShowWindow(SW_SHOWNOACTIVATE)`，不调用 `PlaceAtCorner` / `SetWindowPos`，保持隐藏前位置且不抢焦点。
+- 当前机器实测前台为 Unity 全屏游戏《星布谷地》（`UnityWndClass`，2560×1440，非最大化）时，`eous-native` 进程仍响应但主窗口句柄为 0、`IsWindowVisible=False`，确认自动隐藏命中。
+- `tests/platform.test.js` 新增全屏几何、排除规则、钩子放行、隐藏冻结与原地恢复契约；在远端最新代码上 `npm run verify` 共 **29 项测试 + 3 组界面冒烟**通过，Windows 原生构建 **0 警告、0 错误**，冒烟 ready 通过。
+
+---
+
 ## 2026-12-20 补充：小票绝区零字体
 
 - 原票面数字使用 `Menlo, monospace`，Windows 缺少 Menlo 后回退到带衬线的 Courier New，与标题/中文不统一。

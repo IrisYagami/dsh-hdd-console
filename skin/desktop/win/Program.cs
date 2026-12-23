@@ -56,6 +56,8 @@ namespace EousNative
         private const int HTCLIENT = 1;
         private const int HTTRANSPARENT = -1;
         private const int WH_MOUSE_LL = 14;
+        private const int SW_HIDE = 0;
+        private const int SW_SHOWNOACTIVATE = 4;
         private const int WM_MOUSEMOVE = 0x0200;
         private const int WM_LBUTTONDOWN = 0x0201;
         private const int WM_LBUTTONUP = 0x0202;
@@ -94,6 +96,9 @@ namespace EousNative
         private bool _rightPressHit;
         private DateTime _lastRoamToggle = DateTime.MinValue;
         private DateTime _lastDragDebug = DateTime.MinValue;
+        private DateTime _lastFullscreenCheck = DateTime.MinValue;
+        private bool _suspendedByFullscreen;
+        private int _fullscreenClearStreak;
         private readonly HashSet<IntPtr> _subclassedWindows = new HashSet<IntPtr>();
         private readonly SubclassCallback _subclassCallback;
         private readonly LowLevelMouseCallback _mouseHookCallback;
@@ -413,7 +418,9 @@ namespace EousNative
 
         private void UpdateCursorAndHover()
         {
-            if (_hwnd == IntPtr.Zero || _core == null) return;
+            if (_hwnd == IntPtr.Zero) return;
+            UpdateFullscreenSuspension();
+            if (_suspendedByFullscreen || _core == null) return;
             if (!GetCursorPos(out POINT pt)) return;
             if (!GetWindowRect(_hwnd, out RECT rect)) return;
             PollNativeMouseButtons(pt, rect);
@@ -450,6 +457,74 @@ namespace EousNative
             string script = string.Format(CultureInfo.InvariantCulture,
                 "typeof window.__eousDesktopHitTest === 'function' ? window.__eousDesktopHitTest({0:F1},{1:F1}) : false", x, y);
             _ = HitTestAsync(script, pt);
+        }
+
+        private void UpdateFullscreenSuspension()
+        {
+            DateTime now = DateTime.UtcNow;
+            if ((now - _lastFullscreenCheck).TotalMilliseconds < 250) return;
+            _lastFullscreenCheck = now;
+            bool fullscreen = IsForegroundFullscreen();
+            if (fullscreen)
+            {
+                _fullscreenClearStreak = 0;
+                if (!_suspendedByFullscreen) SuspendForFullscreen();
+                return;
+            }
+            if (!_suspendedByFullscreen) return;
+            _fullscreenClearStreak += 1;
+            if (_fullscreenClearStreak >= 2) ResumeFromFullscreen();
+        }
+
+        /** 仅识别真正铺满所在显示器的非本进程前台窗口；普通最大化有任务栏，不算全屏。 */
+        private bool IsForegroundFullscreen()
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == _hwnd) return false;
+            if (fg == GetShellWindow() || fg == GetDesktopWindow()) return false;
+            if (!IsWindowVisible(fg) || IsIconic(fg) || IsZoomed(fg)) return false;
+            GetWindowThreadProcessId(fg, out uint processId);
+            if (processId == (uint)Environment.ProcessId) return false;
+
+            var className = new StringBuilder(128);
+            GetClassName(fg, className, className.Capacity);
+            string name = className.ToString();
+            if (name == "Progman" || name == "WorkerW" || name == "Shell_TrayWnd" || name == "Shell_SecondaryTrayWnd") return false;
+
+            if (!GetWindowRect(fg, out RECT windowRect)) return false;
+            IntPtr monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+            if (monitor == IntPtr.Zero) return false;
+            var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (!GetMonitorInfo(monitor, ref info)) return false;
+            RECT screen = info.rcMonitor;
+            const int tolerance = 2;
+            return windowRect.Left <= screen.Left + tolerance
+                && windowRect.Top <= screen.Top + tolerance
+                && windowRect.Right >= screen.Right - tolerance
+                && windowRect.Bottom >= screen.Bottom - tolerance;
+        }
+
+        private void SuspendForFullscreen()
+        {
+            _suspendedByFullscreen = true;
+            _fullscreenClearStreak = 0;
+            if (_dragging) EndDrag();
+            SetWalk(0);
+            _hover = false;
+            _rightPressHit = false;
+            _leftButtonDown = false;
+            _rightButtonDown = false;
+            ShowWindow(_hwnd, SW_HIDE);
+            Debug("fullscreen", "hidden and frozen");
+        }
+
+        private void ResumeFromFullscreen()
+        {
+            _suspendedByFullscreen = false;
+            _fullscreenClearStreak = 0;
+            _nextAction = DateTime.UtcNow.AddSeconds(1.4);
+            ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+            Debug("fullscreen", "restored in place");
         }
 
         private bool HitMaskContains(POINT pt, RECT rect)
@@ -534,6 +609,7 @@ namespace EousNative
          */
         private IntPtr MouseHookProc(int code, IntPtr wParam, IntPtr lParam)
         {
+            if (_suspendedByFullscreen) return CallNextHookEx(_mouseHook, code, wParam, lParam);
             if (code >= 0)
             {
                 int message = wParam.ToInt32();
@@ -699,7 +775,7 @@ namespace EousNative
 
         private void TickRoaming()
         {
-            if (!_roamEnabled || _reduceMotion || _dragging || _hover || _state.Running) return;
+            if (_suspendedByFullscreen || !_roamEnabled || _reduceMotion || _dragging || _hover || _state.Running) return;
             DateTime now = DateTime.UtcNow;
             if (now >= _nextAction)
             {
@@ -820,6 +896,37 @@ namespace EousNative
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr GetModuleHandle(string moduleName);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetShellWindow();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetDesktopWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindowVisible(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsZoomed(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsIconic(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ShowWindow(IntPtr hwnd, int command);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int maxCount);
+
         [DllImport("comctl32.dll", SetLastError = true)]
         private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassCallback callback, IntPtr id, IntPtr data);
 
@@ -842,6 +949,9 @@ namespace EousNative
 
         [DllImport("user32.dll")]
         private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

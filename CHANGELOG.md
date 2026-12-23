@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### 修复
+- **Windows 全屏自动隐藏**：每隔 250ms 检查前台窗口；仅当非本进程窗口真正覆盖所在显示器、且不是普通最大化/桌面/任务栏时，结束拖拽、停止游走、隐藏伊埃斯并让鼠标钩子放行。连续两次确认退出全屏后，通过 `ShowWindow(SW_SHOWNOACTIVATE)` 原地恢复，不抢焦点、不重置位置。
 - **原生伊埃斯首次构建在 DSH 隔离运行时失败**：macOS / Windows 的构建清理不再对 async IIFE 或 Promise 使用 `.catch(...).finally(...)`，改为函数体内的 `try/catch/finally` 与 `then` 双回调。修复“没有缓存二进制时，构建刚开始就报 `.catch is not a function`，页面回退到伊埃斯页面模式”的问题；缓存已存在时旧逻辑可正常运行，所以此前容易被误判为 macOS 兼容问题。
 - **macOS SDK 回退补充实测**：在 Swift 6.4.4.3.6 + 默认 MacOSX27.3.sdk（6.4.4.3.15）不匹配时，自动回退到本机 MacOSX26.5.sdk 编译成功；不写死具体 SDK 版本。
 - **小票绝区零字体**：总账单标题、标签、数字与顶部小票机合计统一使用安装包自带的 `ZZZ Hongmeng Light`（缺字回退 Bold），不再落到 Menlo / Courier New 等系统等宽回退字体；数字启用 `tabular-nums`，中英文与符号风格一致。
