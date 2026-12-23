@@ -289,6 +289,8 @@ async function syncDesktopPet() {
     writeDesktopState(child)
   } catch (error) {
     DESKTOP_PET.error = String(error && error.message ? error.message : error)
+    // 构建失败后停下，等用户关闭再开启；否则每次对话状态变化都会把所有 SDK 重编一遍。
+    DESKTOP_PET.blocked = true
     desktopLog('error', DESKTOP_PET.error)
   } finally {
     DESKTOP_PET.starting = false
@@ -423,10 +425,13 @@ export function apply(ctx) {
 
   // 开机问候语音兜底（Lord 原版同思路）：浏览器自动播放被策略拦下时，
   // 由宿主进程直接 afplay 这段 wav（macOS 原生，不受浏览器策略限制）。
+  let greetChild = null
+  ctx.effect(() => () => {
+    if (greetChild) { try { greetChild.kill() } catch {} greetChild = null }
+  })
   try {
-    let greetChild = null
     ctx.effect(() =>
-      webServer.register({
+      ctx.webServer.register({
         kind: 'exact',
         path: '/dsh-fairy-hdd/greet',
         handler: (req, res) => {
@@ -460,15 +465,20 @@ export function apply(ctx) {
             }
             if (greetChild) { try { greetChild.kill() } catch {} greetChild = null }
             const wav = join(ASSETS, 'scene', 'voice', file)
-            greetChild = spawn('afplay', [wav], { stdio: 'ignore' })
-            greetChild.on('exit', () => { greetChild = null })
+            const child = spawn('afplay', [wav], { stdio: 'ignore' })
+            greetChild = child
+            const clear = () => { if (greetChild === child) greetChild = null }
+            // 没有 error 监听时，afplay 启动失败会让整个 Host 崩溃。
+            child.on('error', clear)
+            child.on('exit', clear)
             sendJson(res, 200, { ok: true })
           })
         },
       }),
     )
-  } catch {
-    /* webServer 不在时跳过 */
+  } catch (error) {
+    // 不能静默：这里曾因漏写 ctx. 而一直没注册上，却没有任何日志。
+    console.warn('[dsh-fairy-hdd] greet 路由注册失败', error)
   }
 
   // 客户端自检回执：页面把「哪些选择器命中了、伊埃斯有没有起来」POST 回来，

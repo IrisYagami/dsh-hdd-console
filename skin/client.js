@@ -1630,6 +1630,8 @@ html:has([data-global-panel]) .hdd-printerwrap{display:none!important}
 .hdd-pet-host{width:100%;height:100%;display:grid;place-items:end center}
 .hdd-pet-off{width:26px;height:26px;border-radius:50%;border:2px solid #454a53;background:#0b0c0f;color:#8f97a2;font-size:12px;line-height:1;display:grid;place-items:center}
 .hdd-pet-error{position:fixed;right:14px;bottom:48px;z-index:55;box-sizing:border-box;max-width:min(360px,calc(100vw - 28px));padding:9px 12px;border:1px solid #9b673d;background:#17130fee;color:#ffd49a;font:12px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 8px 24px #0008}
+.hdd-pet-error-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.hdd-pet-error-actions button{padding:4px 9px;border:1px solid #9b673d;border-radius:4px;background:#2a2018;color:inherit;font:inherit;cursor:pointer}
 
 
 /* 后台委托入口不再单独打样式：宿主 trigger 的 :has(_count) 选择器会误伤
@@ -3316,7 +3318,12 @@ html:not([data-hdd-console]) [data-question-key] [class*="_waitButton"]:hover{bo
       const [desktopMode, setDesktopMode] = useState(() => desktopPetEnabled())
       const [desktopStatus, setDesktopStatus] = useState({ running: false, ready: false, building: false, error: null })
       const desktopStatusRef = useRef(desktopStatus)
-      const receiveDesktopStatus = useCallback((status) => {
+      const desktopFailures = useRef(0)
+      const [copyNote, setCopyNote] = useState('')
+      const receiveDesktopStatus = useCallback((status, transportFailed) => {
+        // 单次请求失败不代表原生进程没了；连续 3 次才切回页面模式，避免两只伊埃斯来回闪。
+        desktopFailures.current = transportFailed ? desktopFailures.current + 1 : 0
+        if (transportFailed && desktopFailures.current < 3) return
         const next = status || { running: false, building: false, error: 'native status unavailable' }
         const previous = desktopStatusRef.current
         desktopStatusRef.current = next
@@ -3387,15 +3394,16 @@ html:not([data-hdd-console]) [data-question-key] [class*="_waitButton"]:hover{bo
             await desktopPostChain
             if (!current()) return
             const response = await fetch('/dsh-fairy-hdd/desktop-pet', { cache: 'no-store' })
+            if (!response.ok) throw new Error('HTTP ' + response.status)
             const status = await response.json()
             if (current() && status && status.enabled === false && desktopPetEnabled()) {
               const next = await postDesktopPet(true, { state: running ? 'thinking' : 'idle', running })
-              if (current() && desktopPetEnabled()) receiveDesktopStatus(next)
+              if (current() && desktopPetEnabled()) receiveDesktopStatus(next, next.ok === false)
             } else if (current()) {
               receiveDesktopStatus(status)
             }
           } catch (error) {
-            if (current()) receiveDesktopStatus({ running: false, ready: false, error: String(error && error.message ? error.message : error) })
+            if (current()) receiveDesktopStatus({ running: false, ready: false, error: String(error && error.message ? error.message : error) }, true)
           } finally {
             busy = false
           }
@@ -3524,10 +3532,25 @@ html:not([data-hdd-console]) [data-question-key] [class*="_waitButton"]:hover{bo
         }
       }, [setState, running])
 
+      const copyDesktopError = async () => {
+        const zh = activeLocale() === 'zh'
+        const build = window.__hddConsole && window.__hddConsole.build
+        try {
+          await navigator.clipboard.writeText(`dsh-hdd-console BUILD ${build || '?'}\n${String(desktopStatus.error || '')}`)
+          setCopyNote(zh ? '已复制' : 'Copied')
+        } catch {
+          setCopyNote(zh ? '复制失败' : 'Copy failed')
+        }
+        window.setTimeout(() => setCopyNote(''), 2000)
+      }
       const errorNotice = desktopMode && desktopStatus.error
         ? h('div', { className: 'hdd-pet-error', role: 'status' },
           (activeLocale() === 'zh' ? '原生伊埃斯不可用，已使用页面模式：' : 'Native Eous is unavailable; using the page fallback: ')
-            + String(desktopStatus.error).slice(0, 180))
+            + String(desktopStatus.error).slice(0, 180),
+          h('div', { className: 'hdd-pet-error-actions' },
+            h('button', { type: 'button', onClick: copyDesktopError },
+              copyNote || (activeLocale() === 'zh' ? '复制完整错误' : 'Copy full error')),
+            h('span', null, activeLocale() === 'zh' ? '在设置里关闭再开启桌面伊埃斯可重试' : 'Turn desktop Eous off and on in settings to retry')))
         : null
 
       if (nativeReady) return null

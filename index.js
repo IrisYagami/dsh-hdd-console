@@ -20,6 +20,32 @@ const SKIN_CLIENT = resolve(ROOT, 'skin/client.js')
 const PKG = 'dsh-hdd-console'
 const RUN_AT = Date.now()
 
+/** 磁盘上的 client.js BUILD；读不到时为 0。 */
+function diskBuild() {
+  const hit = /const BUILD = (\d+)/.exec(readFileSync(new URL('./client.js', import.meta.url), 'utf8'))
+  return hit ? Number(hit[1]) : 0
+}
+
+/** 本地克隆时返回短 commit；从包安装、没有 .git 时返回空字符串。 */
+function gitCommit() {
+  try {
+    const git = join(ROOT, '.git')
+    const head = readFileSync(join(git, 'HEAD'), 'utf8').trim()
+    if (!head.startsWith('ref: ')) return head.slice(0, 7)
+    const ref = head.slice(5)
+    if (existsSync(join(git, ref))) return readFileSync(join(git, ref), 'utf8').trim().slice(0, 7)
+    const row = readFileSync(join(git, 'packed-refs'), 'utf8').split('\n').find((line) => line.endsWith(' ' + ref))
+    return row ? row.slice(0, 7) : ''
+  } catch {
+    return ''
+  }
+}
+
+/** Host 启动时加载的版本。更新文件后没有重启 DSH，它会与磁盘上的不同。 */
+const HOST = { build: 0, version: '', commit: gitCommit() }
+try { HOST.build = diskBuild() } catch { /* 忽略 */ }
+try { HOST.version = String(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '') } catch { /* 忽略 */ }
+
 let CLIENT_DIAG = null
 let DEV_MODE = { replace: false, shell: false, palette: null, search: null, settings: null, workspaceMenu: false, reload: null }
 
@@ -98,11 +124,15 @@ export function apply(ctx) {
       path: `/${PKG}/version`,
       handler: (req, res) => {
         try {
-          const source = readFileSync(new URL('./client.js', import.meta.url), 'utf8')
-          const hit = /const BUILD = (\d+)/.exec(source)
+          const build = diskBuild()
           const forceReload = DEV_MODE.reload === true
           if (forceReload) DEV_MODE.reload = null
-          sendJson(res, 200, { build: forceReload ? Number.MAX_SAFE_INTEGER : (hit ? Number(hit[1]) : 0) })
+          sendJson(res, 200, {
+            build: forceReload ? Number.MAX_SAFE_INTEGER : build,
+            hostBuild: HOST.build,
+            version: HOST.version,
+            commit: HOST.commit,
+          })
         } catch (error) {
           sendJson(res, 500, { error: String(error && error.message ? error.message : error) })
         }
@@ -433,8 +463,11 @@ export function apply(ctx) {
             return
           }
           if (greetChild) { try { greetChild.kill() } catch {} greetChild = null }
-          greetChild = spawn('afplay', [audioPath], { stdio: 'ignore' })
-          greetChild.on('exit', () => { greetChild = null })
+          const child = spawn('afplay', [audioPath], { stdio: 'ignore' })
+          greetChild = child
+          const clear = () => { if (greetChild === child) greetChild = null }
+          child.on('error', clear)
+          child.on('exit', clear)
           sendJson(res, 200, { ok: true })
         })
       },

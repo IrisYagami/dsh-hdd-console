@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
     const setPref = (key, value) => {
       try { localStorage.setItem(key, value) } catch { /* 忽略 */ }
     }
-    const BUILD = 235
+    const BUILD = 236
     const IS_MAC = (() => {
       try {
         if (typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset.platform) {
@@ -373,6 +373,25 @@ window.__ModuleLoader__.load({
       })
     }
 
+    /** 设置页的版本行：界面与 Host 各自加载，更新后没有完全退出 DSH 时两者会不一致。 */
+    function VersionLine() {
+      const [info, setInfo] = useState(null)
+      useEffect(() => {
+        let alive = true
+        fetch(`/${PKG}/version`, { cache: 'no-store' })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => { if (alive && data) setInfo(data) })
+          .catch(() => {})
+        return () => { alive = false }
+      }, [])
+      if (!info) return null
+      const stale = Number(info.hostBuild) !== BUILD
+      return h('div', { className: 'hdd-console-bgnote hdd-console-version' },
+        `版本 ${info.version || '未知'} · BUILD ${BUILD}${info.commit ? ' · ' + info.commit : ''}`,
+        stale ? h('b', { style: { display: 'block', marginTop: '4px', color: '#ffd49a' } },
+          `后台仍在运行另一个版本，请用 ${IS_MAC ? '⌘Q ' : ''}完全退出 DSH 后重新打开。`) : null)
+    }
+
     function ConsoleSettingsDialog({ onClose }) {
       const [, refresh] = useState(0)
       const [tab, setTab] = useState('general')
@@ -508,7 +527,7 @@ window.__ModuleLoader__.load({
             }, text))),
           h('div', { className: 'hdd-console-setbody' },
             tab === 'general'
-              ? renderRows(generalRows)
+              ? [...renderRows(generalRows), h(VersionLine, { key: 'version' })]
               : tab === 'motion'
                 ? [
                   ...renderRows(motionRows),
@@ -928,6 +947,7 @@ window.__ModuleLoader__.load({
               ...renderRows(generalRows),
               renderIconCustomizer(),
               renderBgControls(),
+              h(VersionLine, { key: 'version' }),
               h('div', { key: 'reopen', className: 'hdd-console-native-reopen' },
                 h('span', null, '关闭外壳/侧栏后仍可从此处一键恢复全部 H.D.D. 皮肤'),
                 h('button', {
@@ -4859,10 +4879,23 @@ html[data-hdd-console] [class*="runningContent"]:has(.hdd-running-wrap) > [class
           h(ConsoleSettingsSection, { onPreferences: applyHostPreferences })
         ))
 
+        // 同一个 BUILD 最多自动刷新一次：刷新后拿到的仍是旧包时（路径改动后未重启）不能无限刷新。
+        // MAX_SAFE_INTEGER 是 Host 的一次性强制刷新命令，由 Host 消费，不受此限制。
+        const shouldReloadFor = (build) => {
+          if (!(build > BUILD)) return false
+          if (build === Number.MAX_SAFE_INTEGER) return true
+          try {
+            if (sessionStorage.getItem('hdd.console.reloaded-for') === String(build)) return false
+            sessionStorage.setItem('hdd.console.reloaded-for', String(build))
+            return true
+          } catch {
+            return false
+          }
+        }
         const checkVersion = () => {
           fetch(`/${PKG}/version`, { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))
-            .then((data) => { if (data && Number(data.build) > BUILD) window.location.reload() })
+            .then((data) => { if (data && shouldReloadFor(Number(data.build))) window.location.reload() })
             .catch(() => {})
         }
         let devBusy = false
@@ -4931,12 +4964,14 @@ html[data-hdd-console] [class*="runningContent"]:has(.hdd-running-wrap) > [class
                 if (pluginDef) skinFork = ctx.plugin(pluginDef)
               } catch { /* 忽略 */ }
             }
+            // DSH 只看 client.js 的 mtime/ctime/size：内容没变、元数据被碰一下（同步盘、chmod）也会热重载本插件。
+            // 所以卸载时保留同 BUILD 的工厂，重载时同步挂回；重新异步下载会让皮肤样式消失约 0.1 秒（闪屏）。
+            // 改了 skin/client.js 要同时提升 BUILD，或手动刷新页面。
             if (typeof window.__HDD_SKIN_FACTORY__ === 'function' && window.__HDD_SKIN_BUILD__ === BUILD) {
               mountSkin()
               return () => {
                 disposed = true
                 try { if (skinFork && typeof skinFork.dispose === 'function') skinFork.dispose() } catch { /* 忽略 */ }
-                try { delete window.__HDD_SKIN_FACTORY__; delete window.__HDD_SKIN_BUILD__ } catch { /* 忽略 */ }
               }
             }
             try { delete window.__HDD_SKIN_FACTORY__; delete window.__HDD_SKIN_BUILD__ } catch { /* 忽略 */ }
@@ -4952,7 +4987,6 @@ html[data-hdd-console] [class*="runningContent"]:has(.hdd-running-wrap) > [class
               disposed = true
               try { script.remove() } catch { /* 忽略 */ }
               try { if (skinFork && typeof skinFork.dispose === 'function') skinFork.dispose() } catch { /* 忽略 */ }
-              try { delete window.__HDD_SKIN_FACTORY__; delete window.__HDD_SKIN_BUILD__ } catch { /* 忽略 */ }
             }
           })
         }
